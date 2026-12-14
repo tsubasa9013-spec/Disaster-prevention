@@ -92,11 +92,21 @@
           <label class="field"><span>噴煙高度</span><div class="input-with-unit"><input id="volcano-plume" type="number" min="0.5" max="30" step="0.5" value="5"><b>km</b></div></label>
           <label class="field"><span>風速</span><div class="input-with-unit"><input id="volcano-wind-speed" type="number" min="0" max="150" step="1" value="20"><b>m/s</b></div></label>
           <label class="field"><span>風下方向（灰が流れていく方向）</span><select id="volcano-wind-dir"><option value="0">北</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180" selected>南</option><option value="225">南西</option><option value="270">西</option><option value="315">北西</option></select></label>
-          <label class="field"><span>噴火継続時間</span><div class="input-with-unit"><input id="volcano-duration" type="number" min="5" max="1440" step="5" value="60"><b>分</b></div></label>
+          <label class="field"><span>噴火継続時間（最大30日）</span><div class="input-with-unit"><input id="volcano-duration" type="number" min="5" max="43200" step="60" value="60"><b>分</b></div></label>
         </div>
         <div class="volcano-actions"><button id="volcano-run" class="small-primary" type="button">噴火シナリオを計算</button><button id="volcano-reset" class="toolbar-button" type="button">表示を消去</button></div>
         <p class="tsunami-hint" id="volcano-summary">火山を選択して条件を設定してください。掲載火山は代表的な火山の選択リストです。噴火警戒レベルと警戒範囲は火山ごとに異なるため、ここではシナリオ条件として扱います。</p>
         <div class="tsunami-alert-key"><span class="major">爆発的噴火：近傍危険域（概念表示）</span><span class="warning">降灰：風向・風速・噴煙高度からの簡易移流</span><span class="forecast">溶岩流：実際の地形流下計算ではありません</span></div>
+      </section>
+      <section class="panel live-panel" id="live-controls" hidden>
+        <div class="section-heading"><div><div class="section-label"><span>02</span> 気象庁リアルタイム情報</div><h2>地震・津波・火山</h2></div><button id="live-refresh" class="small-primary" type="button">更新</button></div>
+        <div class="live-status" id="live-status"><span class="status-dot"></span> 未取得</div>
+        <div class="live-meta" id="live-updated">最終取得：—</div>
+        <label class="field threshold-field"><span>表示する情報</span><select id="live-filter"><option value="all">すべて</option><option value="earthquake">地震</option><option value="tsunami">津波</option><option value="volcano">火山</option><option value="other">その他</option></select></label>
+        <label class="toggle-row"><span><strong>60秒ごとに自動更新</strong><small>AUTO REFRESH</small></span><input id="live-auto" type="checkbox" checked><i></i></label>
+        <div class="live-events" id="live-events" aria-live="polite"><p class="empty-live">「更新」を押すと気象庁の公開フィードを取得します。</p></div>
+        <div class="live-history-heading">この端末で取得した履歴</div><div class="live-history" id="live-history"></div>
+        <p class="tsunami-hint">気象庁の公開XMLフィードを取得します。ブラウザーのCORS制限により、file:// 起動で取得できない場合があります。その場合はローカルHTTPサーバー経由で開いてください。情報は発表データであり、緊急速報の代替ではありません。</p>
       </section>
       <section class="panel display-panel">
         <div class="section-label"><span>03</span> 表示・警戒設定</div>
@@ -129,16 +139,7 @@
         <div class="note-icon">i</div>
         <p><strong>モデルの注意</strong><br>地震・津波・火山のシミュレーションは簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
       </section>
-      <section class="panel live-panel" id="live-controls" hidden>
-        <div class="section-heading"><div><div class="section-label"><span>02</span> 気象庁リアルタイム情報</div><h2>地震・津波・火山</h2></div><button id="live-refresh" class="small-primary" type="button">更新</button></div>
-        <div class="live-status" id="live-status"><span class="status-dot"></span> 未取得</div>
-        <div class="live-meta" id="live-updated">最終取得：—</div>
-        <label class="field threshold-field"><span>表示する情報</span><select id="live-filter"><option value="all">すべて</option><option value="earthquake">地震</option><option value="tsunami">津波</option><option value="volcano">火山</option><option value="other">その他</option></select></label>
-        <label class="toggle-row"><span><strong>60秒ごとに自動更新</strong><small>AUTO REFRESH</small></span><input id="live-auto" type="checkbox" checked><i></i></label>
-        <div class="live-events" id="live-events" aria-live="polite"><p class="empty-live">「更新」を押すと気象庁の公開フィードを取得します。</p></div>
-        <div class="live-history-heading">この端末で取得した履歴</div><div class="live-history" id="live-history"></div>
-        <p class="tsunami-hint">気象庁の公開XMLフィードを取得します。ブラウザーのCORS制限により、file:// 起動で取得できない場合があります。その場合はローカルHTTPサーバー経由で開いてください。情報は発表データであり、緊急速報の代替ではありません。</p>
-      </section>
+
     </aside>
 
     <section class="map-workspace">
