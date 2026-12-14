@@ -403,36 +403,63 @@ const IntensityCanvasLayer = L.Layer.extend({
     return { maxHeight, nearest, radiusKm, speed, reachedCount, nextArrival };
   }
   function clearVolcano() { volcanoLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); volcanoLayers.length = 0; }
-  function updateVolcano(scenario) {
+  function updateVolcano(scenario, elapsedSeconds = 0) {
     clearVolcano();
     if (!scenario) return;
     const center = [scenario.lat, scenario.lon];
+    const progress = Math.max(0, Math.min(1, elapsedSeconds / Math.max(1, scenario.durationMin * 60)));
     const radiusKm = scenario.style === "explosive" ? 8 + scenario.level * 1.5 : scenario.style === "effusive" ? 3 + scenario.level * .8 : 1.5;
-    const danger = L.circle(center, {radius:radiusKm*1000,color:scenario.style==="effusive"?"#bd4939":"#b72d38",weight:2,dashArray:"6 6",fillColor:scenario.style==="effusive"?"#e56b48":"#d94a45",fillOpacity:.10,interactive:false}).addTo(map);
-    danger.bindTooltip(scenario.style==="effusive"?"溶岩流出シナリオ範囲（概念）":scenario.style==="explosive"?"火砕流・噴石等の近傍表示範囲（概念）":"火口周辺の表示範囲（概念）");
+    const danger = L.circle(center, {radius:radiusKm*1000,color:"#bd4939",weight:2,dashArray:"6 6",fillColor:"#d94a45",fillOpacity:.08,interactive:false}).addTo(map);
+    danger.bindTooltip("火山周辺のシナリオ表示範囲（概念）");
     volcanoLayers.push(danger);
-    const bearing = (scenario.windDirection + 180) % 360;
-    const distanceKm = Math.max(5, Math.min(1200, scenario.windSpeed * 3.6 * (scenario.durationMin/60) * 0.65 + scenario.plumeKm * 2));
     const destination = (origin, bearingDeg, distance) => {
       const R=6371, br=bearingDeg*Math.PI/180, lat1=origin.lat*Math.PI/180, lon1=origin.lon*Math.PI/180, d=distance/R;
       const lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(br));
       const lon2=lon1+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(lat1),Math.cos(d)-Math.sin(lat1)*Math.sin(lat2));
       return [lat2*180/Math.PI,lon2*180/Math.PI];
     };
-    const left=destination(scenario,bearing-90,distanceKm*.18), tip=destination(scenario,bearing,distanceKm), right=destination(scenario,bearing+90,distanceKm*.18);
-    const mid1=destination(scenario,bearing-90,distanceKm*.08), mid2=destination(scenario,bearing+90,distanceKm*.08);
-    let ash;
-    if (scenario.style !== "effusive") {
-      ash=L.polygon([center,left,mid1,tip,mid2,right],{color:scenario.style==="explosive"?"#8b6a58":"#8a8b83",weight:1,fillColor:scenario.style==="explosive"?"#b58a70":"#b9b7a7",fillOpacity:.34,interactive:false}).addTo(map);
-      volcanoLayers.push(ash);
-    } else {
-      ash=L.circle(center,{radius:Math.max(1200,scenario.level*900),color:"#d34d38",weight:2,fillColor:"#ef6846",fillOpacity:.22,interactive:false}).addTo(map);
-      volcanoLayers.push(ash);
-    }
-    const marker=L.marker(center).addTo(map);
-    marker.bindPopup("<strong>"+scenario.name+"</strong><br>噴火シナリオ / レベル"+scenario.level+"<br>噴煙高度 "+scenario.plumeKm+"km");
+    const marker=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#e34b35",fillOpacity:1}).addTo(map);
+    marker.bindPopup("<strong>"+String(scenario.name)+"</strong><br>噴火シナリオ / レベル"+scenario.level+"<br>経過 "+Math.floor(elapsedSeconds)+" 秒");
     volcanoLayers.push(marker);
-    map.fitBounds(ash.getBounds().pad(.18),{maxZoom:7});
+    if (scenario.style === "effusive") {
+      // Schematic lava flow: a visible red channel grows as simulation time advances.
+      const bearing = 135;
+      const maxKm = 3 + scenario.level * 2.2;
+      const lengthKm = Math.max(.08, maxKm * progress);
+      const path = [center, destination(scenario,bearing,lengthKm*.35), destination(scenario,bearing,lengthKm*.7), destination(scenario,bearing,lengthKm)];
+      const edge=L.polyline(path,{color:"#641d16",weight:13,opacity:.9,lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
+      const lava=L.polyline(path,{color:"#f04424",weight:8,opacity:.98,lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
+      const core=L.polyline(path,{color:"#ffb13b",weight:3,opacity:.95,lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
+      volcanoLayers.push(edge,lava,core);
+      for(let i=1;i<=4;i++){
+        const f=((progress*2.4+i*.23)%1);
+        const p=destination(scenario,bearing,lengthKm*f);
+        volcanoLayers.push(L.circleMarker(p,{radius:3+(i%2),color:"#ffcf69",weight:1,fillColor:"#ff4a20",fillOpacity:.95,interactive:false}).addTo(map));
+      }
+    } else {
+      const bearing = Number(scenario.windDirection)||0;
+      const maxKm = Math.max(5,Math.min(1200,scenario.windSpeed*3.6*(scenario.durationMin/60)*.65+scenario.plumeKm*2));
+      const distanceKm = Math.max(.12,maxKm*progress);
+      const left=destination(scenario,bearing-90,distanceKm*.18), tip=destination(scenario,bearing,distanceKm), right=destination(scenario,bearing+90,distanceKm*.18);
+      const mid1=destination(scenario,bearing-90,distanceKm*.08), mid2=destination(scenario,bearing+90,distanceKm*.08);
+      const ash=L.polygon([center,left,mid1,tip,mid2,right],{color:"#666a6d",weight:1,fillColor:"#85898c",fillOpacity:.48,interactive:false}).addTo(map);
+      volcanoLayers.push(ash);
+      // Drifting ash particles make the wind direction and elapsed time legible.
+      for(let i=0;i<9;i++){
+        const f=((progress*1.7+i/9)%1);
+        const p=destination(scenario,bearing,Math.max(.05,distanceKm*f));
+        const spread=destination({lat:p[0],lon:p[1]},bearing+90,((i%3)-1)*Math.max(.2,distanceKm*.025));
+        volcanoLayers.push(L.circleMarker(spread,{radius:2+(i%3),color:"#55595d",weight:1,fillColor:"#777d80",fillOpacity:.72,interactive:false}).addTo(map));
+      }
+      if(scenario.style==="explosive"){
+        const burst=L.circle(center,{radius:Math.max(900,scenario.level*650),color:"#66534a",weight:2,fillColor:"#9a7b68",fillOpacity:.3,interactive:false}).addTo(map);
+        volcanoLayers.push(burst);
+      }
+    }
+    if (!scenario._fitted) {
+      const layer=volcanoLayers.find(x=>x.getBounds);
+      if(layer){map.fitBounds(layer.getBounds().pad(.18),{maxZoom:7});scenario._fitted=true;}
+    }
   }
   function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
   function updateLiveEvents(events) {
