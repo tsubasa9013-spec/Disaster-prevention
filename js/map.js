@@ -418,7 +418,8 @@ const IntensityCanvasLayer = L.Layer.extend({
       if (!reached && Number.isFinite(arrival) && height >= 0.2 && (!nextArrival || arrival < nextArrival.arrival)) nextArrival = { name, arrival, height };
       if (reached) reachedCount += 1;
       const color = level.code === "major" ? "#d72e43" : level.code === "warning" ? "#f07836" : level.code === "advisory" ? "#e4c447" : "#45a9ce";
-      const marker = L.circleMarker([lat, lon], { radius: reached ? 9 : 6, color: reached ? "#fff" : "#657c8e", weight: 2, fillColor: color, fillOpacity: reached ? .98 : .48 }).addTo(map);
+      const badgeLevel=level.code==="major"?5:level.code==="warning"?4:level.code==="advisory"?2:1;
+      const marker=regionalBadge(lat,lon,height.toFixed(1)+"m",badgeLevel,name+"：予想 "+height.toFixed(2)+"m / "+level.label+" / "+(reached?"到達想定":"到達まで約"+Math.max(0,Math.ceil((arrival-elapsed)/60))+"分")).addTo(map);
       marker.bindTooltip(name + "：予想 " + height.toFixed(2) + "m / " + level.label + " / " + (reached ? "到達想定" : "到達まで約" + Math.max(0, Math.ceil((arrival-elapsed)/60)) + "分"));
       tsunamiLayers.markers.push(marker);
     });
@@ -481,6 +482,22 @@ const IntensityCanvasLayer = L.Layer.extend({
         volcanoLayers.push(burst);
       }
     }
+    if(scenario.style!=="effusive"){
+      const br=Number(scenario.windDirection)*Math.PI/180,windFactor=Math.max(.2,Number(scenario.windSpeed)||0),durationHours=Math.max(.1,Number(scenario.durationMin)||1)/60;
+      prefectures.forEach(([prefName,baseLat,baseLon])=>{
+        const spread=prefectureSpread[prefName]||1;
+        pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+          const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,dx=(lon-scenario.lon)*111*Math.cos(scenario.lat*Math.PI/180),dy=(lat-scenario.lat)*111;
+          const downwind=dx*Math.sin(br)+dy*Math.cos(br),crosswind=Math.abs(dx*Math.cos(br)-dy*Math.sin(br));
+          const reach=Math.min(1800,windFactor*durationHours*.22+scenario.plumeKm*35);
+          if(downwind<0||downwind>reach||crosswind>Math.max(30,downwind*.32))return;
+          const ashCm=Math.max(0,scenario.level*1.2*Math.exp(-downwind/Math.max(25,reach*.42))*Math.exp(-crosswind/Math.max(15,reach*.16))*progress);
+          if(ashCm<.05)return;
+          const level=ashCm>=5?5:ashCm>=2?4:ashCm>=1?3:ashCm>=.3?2:1;
+          volcanoLayers.push(regionalBadge(lat,lon,ashCm.toFixed(1)+"cm",level,prefName+"・地点"+(pointIndex+1)+"：降灰 "+ashCm.toFixed(2)+" cm（風下方向への概念推定）").addTo(map));
+        });
+      });
+    }
     if (!scenario._fitted && visualLayer) {
       map.fitBounds(visualLayer.getBounds().pad(.18),{maxZoom:7});
       scenario._fitted=true;
@@ -511,6 +528,17 @@ const IntensityCanvasLayer = L.Layer.extend({
     const gale=L.circle([center.lat,center.lon],{radius:Math.max(0,scenario.galeRadiusKm)*1000,color:"#c39b2e",weight:2,dashArray:"6 5",fillColor:"#e8c34f",fillOpacity:.10,interactive:false}).addTo(map);
     const storm=L.circle([center.lat,center.lon],{radius:Math.max(0,scenario.stormRadiusKm)*1000,color:"#c8443c",weight:2,fillColor:"#d94b40",fillOpacity:.16,interactive:false}).addTo(map);
     typhoonLayers.push(gale,storm);
+    prefectures.forEach(([prefName,baseLat,baseLon])=>{
+      const spread=prefectureSpread[prefName]||1;
+      pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+        const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,distance=pointDistanceKm(lat,lon,center.lat,center.lon);
+        if(distance>Math.max(40,scenario.galeRadiusKm*1.5))return;
+        const localWind=scenario.windSpeedMs*Math.exp(-distance/Math.max(20,scenario.galeRadiusKm*.48));
+        if(localWind<5)return;
+        const level=localWind>=40?5:localWind>=30?4:localWind>=25?3:localWind>=15?2:1;
+        typhoonLayers.push(regionalBadge(lat,lon,Math.round(localWind)+"m/s",level,prefName+"・地点"+(pointIndex+1)+"：推定風速 "+localWind.toFixed(1)+" m/s（中心からの距離による簡易減衰）").addTo(map));
+      });
+    });
     const marker=L.circleMarker([center.lat,center.lon],{radius:9,color:"#fff",weight:2,fillColor:"#e35b3f",fillOpacity:1}).addTo(map);
     marker.bindPopup("<strong>台風シナリオ中心</strong><br>中心気圧："+scenario.pressureHpa+" hPa<br>最大風速："+scenario.windSpeedMs.toFixed(1)+" m/s<br>経過："+Math.floor(elapsed/3600)+"時間");
     marker.bindTooltip("台風中心 / "+scenario.pressureHpa+" hPa");typhoonLayers.push(marker);
