@@ -121,11 +121,12 @@ const IntensityCanvasLayer = L.Layer.extend({
   }).addTo(map);
 
   // Natural Earth 1:50m land polygons, clipped to the Japan simulation region.
+  let landMaskData = null;
   const landMaskPromise = fetch("./data/japan-region-land.geojson")
     .then(response => {
       if (!response.ok) throw new Error("land mask request failed");
       return response.json();
-    })
+    }).then(data => { landMaskData = data; return data; })
     .catch(error => {
       console.error("津波波源用の陸地判定データを読み込めませんでした", error);
       return null;
@@ -169,6 +170,8 @@ const IntensityCanvasLayer = L.Layer.extend({
   const intensityLayer = new IntensityCanvasLayer();
   intensityLayer.addTo(map);
   const tsunamiLayers = { rings: [], markers: [] };
+  const volcanoLayers = [];
+  const liveLayers = [];
   const markerLayers = new Map();
   const waveLayers = new Map();
   // Prefecture reference centers. Multiple display points are placed around each center.
@@ -334,12 +337,29 @@ const IntensityCanvasLayer = L.Layer.extend({
     map.fitBounds([[24.0, 122.0], [46.5, 154.0]], { padding: [18, 18] });
   }
 
+  function segmentCrossesLand(a, b) {
+    if (!landMaskData?.features) return false;
+    for (let i = 1; i <= 28; i++) {
+      const t = i / 29;
+      const lat = a.lat + (b.lat - a.lat) * t;
+      const lon = a.lon + (b.lon - a.lon) * t;
+      for (const feature of landMaskData.features) {
+        const rings = feature.geometry?.coordinates;
+        if (rings?.length && pointInRing(lon, lat, rings[0])) {
+          let hole = false;
+          for (let h = 1; h < rings.length; h++) if (pointInRing(lon, lat, rings[h])) { hole = true; break; }
+          if (!hole) return true;
+        }
+      }
+    }
+    return false;
+  }
   function clearTsunami() {
     tsunamiLayers.rings.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
     tsunamiLayers.markers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
     tsunamiLayers.rings = []; tsunamiLayers.markers = [];
   }
-  function updateTsunami(source, elapsedSeconds, waterDepthM, sourceHeightM, attenuationKm = 650) {
+  function updateTsunami(source, elapsedSeconds, waterDepthM, sourceHeightM) {
     clearTsunami();
     if (!source) return { maxHeight: 0, nearest: null, radiusKm: 0, speed: 0, reachedCount: 0, nextArrival: null };
     const depth = Math.max(100, Number(waterDepthM) || 4000);
@@ -365,13 +385,15 @@ const IntensityCanvasLayer = L.Layer.extend({
       const dLon = (lon - source.lon) * Math.PI / 180;
       const a = Math.sin(dLat/2)**2 + Math.cos(source.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLon/2)**2;
       const distance = 6371 * 2 * Math.asin(Math.sqrt(a));
-      const height = window.TsunamiModel.heightAtDistance(sourceHeightM, distance, attenuationKm);
-      const arrival = window.TsunamiModel.travelTimeSeconds(distance, depth);
-      const reached = elapsed >= arrival;
+      const blocked = segmentCrossesLand({lat:source.lat,lon:source.lon},{lat,lon});
+      const automaticAttenuationKm = Math.max(180, Math.min(1100, 260 + Math.sqrt(depth) * 13));
+      const height = window.TsunamiModel.heightAtDistance(sourceHeightM, distance, blocked ? 90 : automaticAttenuationKm) * (blocked ? 0.025 : 1);
+      const arrival = blocked ? Infinity : window.TsunamiModel.travelTimeSeconds(distance, depth);
+      const reached = Number.isFinite(arrival) && elapsed >= arrival;
       const level = window.TsunamiModel.alertLevel(height);
       maxHeight = Math.max(maxHeight, height);
       if (!nearest || height > nearest.height) nearest = { name, height, distance, arrival, reached };
-      if (!reached && height >= 0.2 && (!nextArrival || arrival < nextArrival.arrival)) nextArrival = { name, arrival, height };
+      if (!reached && Number.isFinite(arrival) && height >= 0.2 && (!nextArrival || arrival < nextArrival.arrival)) nextArrival = { name, arrival, height };
       if (reached) reachedCount += 1;
       const color = level.code === "major" ? "#d72e43" : level.code === "warning" ? "#f07836" : level.code === "advisory" ? "#e4c447" : "#45a9ce";
       const marker = L.circleMarker([lat, lon], { radius: reached ? 9 : 6, color: reached ? "#fff" : "#657c8e", weight: 2, fillColor: color, fillOpacity: reached ? .98 : .48 }).addTo(map);
@@ -380,7 +402,42 @@ const IntensityCanvasLayer = L.Layer.extend({
     });
     return { maxHeight, nearest, radiusKm, speed, reachedCount, nextArrival };
   }
-  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt };
+  function clearVolcano() { volcanoLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); volcanoLayers.length = 0; }
+  function updateVolcano(scenario) {
+    clearVolcano();
+    if (!scenario) return;
+    const center = [scenario.lat, scenario.lon];
+    const danger = L.circle(center, {radius:scenario.radiusKm*1000,color:"#b72d38",weight:2,dashArray:"6 6",fillColor:"#d94a45",fillOpacity:.10,interactive:false}).addTo(map);
+    volcanoLayers.push(danger);
+    const bearing = (scenario.windDirection + 180) % 360;
+    const distanceKm = Math.max(5, scenario.windSpeed * 3.6 * (scenario.durationMin/60) * 0.65 + scenario.plumeKm * 2);
+    const destination = (origin, bearingDeg, distance) => {
+      const R=6371, br=bearingDeg*Math.PI/180, lat1=origin.lat*Math.PI/180, lon1=origin.lon*Math.PI/180, d=distance/R;
+      const lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(br));
+      const lon2=lon1+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(lat1),Math.cos(d)-Math.sin(lat1)*Math.sin(lat2));
+      return [lat2*180/Math.PI,lon2*180/Math.PI];
+    };
+    const left=destination(scenario,bearing-90,distanceKm*.18), tip=destination(scenario,bearing,distanceKm), right=destination(scenario,bearing+90,distanceKm*.18);
+    const mid1=destination(scenario,bearing-90,distanceKm*.08), mid2=destination(scenario,bearing+90,distanceKm*.08);
+    const ash=L.polygon([center,left,mid1,tip,mid2,right],{color:"#8a8b83",weight:1,fillColor:"#b9b7a7",fillOpacity:.34,interactive:false}).addTo(map);
+    volcanoLayers.push(ash);
+    const marker=L.marker(center).addTo(map);
+    marker.bindPopup("<strong>"+scenario.name+"</strong><br>噴火シナリオ / レベル"+scenario.level+"<br>噴煙高度 "+scenario.plumeKm+"km");
+    volcanoLayers.push(marker);
+    map.fitBounds(ash.getBounds().pad(.18),{maxZoom:7});
+  }
+  function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
+  function updateLiveEvents(events) {
+    clearLiveEvents();
+    (events||[]).forEach(event => {
+      if (!Number.isFinite(event.lat) || !Number.isFinite(event.lon)) return;
+      const color=event.kind==="volcano"?"#c56b32":event.kind==="tsunami"?"#d33c55":"#2689bd";
+      const marker=L.circleMarker([event.lat,event.lon],{radius:8,color:"#fff",weight:2,fillColor:color,fillOpacity:.95}).addTo(map);
+      marker.bindPopup("<strong>"+String(event.title||"気象庁発表").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+"</strong><br>"+String(event.updated||""));
+      liveLayers.push(marker);
+    });
+  }
+  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateLiveEvents, clearLiveEvents };
 }
 
 
