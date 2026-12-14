@@ -70,6 +70,7 @@
         <label class="toggle-row"><span><strong>S波の表示</strong><small>SECONDARY WAVE</small></span><input id="show-s" type="checkbox" checked><i></i></label>
         <label class="toggle-row"><span><strong>震度分布の表示</strong><small>ESTIMATED INTENSITY</small></span><input id="show-intensity" type="checkbox" checked><i></i></label>
         <label class="toggle-row"><span><strong>警戒パネルを赤色表示</strong><small>RED ALERT STYLE</small></span><input id="red-alert" type="checkbox" checked><i></i></label>
+        <label class="toggle-row"><span><strong>警報音・揺れの効果音</strong><small>SYNTHETIC AUDIO</small></span><input id="sound-enabled" type="checkbox" checked><i></i></label>
         <label class="field threshold-field"><span>警戒表示のしきい値</span>
           <select id="alert-threshold">
             <option value="4.5" selected>震度5弱相当以上</option>
@@ -101,10 +102,10 @@
         <div class="map-status"><span class="status-dot"></span> MAP DATA / GSI STANDARD TILE</div>
         <div id="map-instruction" class="map-instruction"><span>＋</span> 震源を選択して「地図で位置を指定」</div>
         <div class="map-legend" id="map-legend">
-          <div class="legend-title">震度相当値（推定）</div>
+          <div class="legend-title">各地の推定震度（丸印）</div>
           <div class="legend-scale">
             <span class="legend-chip intensity-0">0</span><span class="legend-chip intensity-1">1</span><span class="legend-chip intensity-2">2</span><span class="legend-chip intensity-3">3</span><span class="legend-chip intensity-4">4</span><span class="legend-chip intensity-5l">5弱</span><span class="legend-chip intensity-5u">5強</span><span class="legend-chip intensity-6l">6弱</span><span class="legend-chip intensity-6u">6強</span><span class="legend-chip intensity-7">7</span>
-          </div>
+          </div><div class="legend-note">震度の数値はシミュレーションによる推定</div>
           <div class="wave-legend"><span class="wave-line p-line"></span>P波 <span class="wave-line s-line"></span>S波</div>
         </div>
       </div>
