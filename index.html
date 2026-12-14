@@ -14,6 +14,7 @@
   <script defer src="js/map.js"></script>
   <script defer src="js/app.js"></script>
   <script defer src="js/volcano.js"></script>
+  <script defer src="js/typhoon.js"></script>
   <script defer src="js/realtime.js"></script>
 </head>
 <body>
@@ -40,8 +41,7 @@
           </button>
           <button id="mode-tsunami" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">≋</span><span><strong>津波</strong><small>TSUNAMI</small></span><b>READY</b></button>
           <button id="mode-volcano" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">♨</span><span><strong>火山噴火</strong><small>VOLCANO</small></span><b>READY</b></button>
-          <button id="mode-live" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">●</span><span><strong>リアルタイム</strong><small>JMA LIVE DATA</small></span><b>LIVE</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol">◉</span><span><strong>台風</strong><small>TYPHOON</small></span><b>PLANNED</b></button>
+          <button id="mode-typhoon" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">◉</span><span><strong>台風</strong><small>TYPHOON SCENARIO</small></span><b>READY</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">☂</span><span><strong>豪雨・洪水</strong><small>FLOOD</small></span><b>PLANNED</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">⌁</span><span><strong>土砂災害</strong><small>LANDSLIDE</small></span><b>PLANNED</b></button>
         </div>
@@ -62,8 +62,8 @@
         </div>
         <div class="form-grid">
           <label class="field"><span>マグニチュード <small>MJMA</small></span><div class="input-with-unit"><input id="source-mag" type="number" min="1" max="9.9" step="0.1" value="7.0"><b>M</b></div></label>
-          <label class="field"><span>深さ <small>DEPTH</small></span><div class="input-with-unit"><input id="source-depth" type="number" min="0" max="700" step="1" value="30"><b>km</b></div></label>
-          <label class="field field-wide"><span>発生遅延 <small>START DELAY</small></span><div class="input-with-unit"><input id="source-delay" type="number" min="0" max="7200" step="1" value="0"><b>秒後</b></div></label>
+          <label class="field"><span>深さ <small>DEPTH</small></span><div class="input-with-unit"><input id="source-depth" type="number" min="0" max="700000" step="1" value="30"><select id="source-depth-unit" class="unit-select"><option value="km" selected>km</option><option value="m">m</option></select></div></label>
+          <label class="field field-wide"><span>発生遅延 <small>START DELAY</small></span><div class="input-with-unit"><input id="source-delay" type="number" min="0" max="2592000" step="1" value="0"><select id="source-delay-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option></select></div></label>
         </div>
         <div id="coordinate-hint" class="coordinate-hint"><span class="hint-pin">＋</span> 「地図で位置を指定」を押してから、地図をクリックしてください。</div>
       </section>
@@ -74,10 +74,9 @@
         <div class="form-grid tsunami-fields">
           <label class="field"><span>波源の北緯</span><input id="tsunami-lat" type="number" min="20" max="50" step="0.01" value="37.75"></label>
           <label class="field"><span>波源の東経</span><input id="tsunami-lon" type="number" min="120" max="155" step="0.01" value="142.00"></label>
-          <label class="field"><span>波源の初期水位（仮定）</span><div class="input-with-unit"><input id="tsunami-height" type="number" min="0.1" max="100" step="0.1" value="2.0"><b>m</b></div></label>
-          <label class="field"><span>伝播計算に使う代表水深</span><div class="input-with-unit"><input id="tsunami-water-depth" type="number" min="100" max="8000" step="100" value="4000"><b>m</b></div></label>
-          
-          <label class="field field-wide"><span>発生遅延</span><div class="input-with-unit"><input id="tsunami-delay" type="number" min="0" max="7200" step="1" value="0"><b>秒後</b></div></label>
+          <label class="field"><span>波源の初期水位（仮定）</span><div class="input-with-unit"><input id="tsunami-height" type="number" min="0.1" max="10000" step="0.1" value="2.0"><select id="tsunami-height-unit" class="unit-select"><option value="m" selected>m</option><option value="cm">cm</option></select></div></label>
+          <label class="field"><span>伝播計算に使う代表水深</span><div class="input-with-unit"><input id="tsunami-water-depth" type="number" min="0.1" max="8000" step="1" value="4000"><select id="tsunami-depth-unit" class="unit-select"><option value="m" selected>m</option><option value="km">km</option></select></div></label>
+          <label class="field field-wide"><span>発生遅延</span><div class="input-with-unit"><input id="tsunami-delay" type="number" min="0" max="7200" step="1" value="0"><select id="tsunami-delay-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option></select></div></label>
         </div>
         <button id="tsunami-pick" class="small-primary location-button" type="button">地図で波源を指定（海上のみ）</button>
         <p class="tsunami-hint" id="tsunami-mode-hint">地震モードでは選択中の震源を使用します。単独津波の波源は海上のみ指定できます。波高の減衰は伝播距離・水深・陸地による遮蔽を使って自動推定します。陸地判定は簡略海岸線データに基づきます。</p>
@@ -89,24 +88,38 @@
         <div class="form-grid">
           <label class="field"><span>噴火警戒レベル</span><select id="volcano-level"><option value="1">レベル1</option><option value="2">レベル2</option><option value="3" selected>レベル3</option><option value="4">レベル4</option><option value="5">レベル5</option></select></label>
           <label class="field"><span>噴火タイプ</span><select id="volcano-style"><option value="ash">噴煙・降灰</option><option value="explosive">爆発的噴火</option><option value="effusive">溶岩流出（概念表示）</option></select></label>
-          <label class="field"><span>噴煙高度</span><div class="input-with-unit"><input id="volcano-plume" type="number" min="0.5" max="30" step="0.5" value="5"><b>km</b></div></label>
-          <label class="field"><span>風速</span><div class="input-with-unit"><input id="volcano-wind-speed" type="number" min="0" max="150" step="1" value="20"><b>m/s</b></div></label>
+          <label class="field"><span>噴煙高度</span><div class="input-with-unit"><input id="volcano-plume" type="number" min="0.5" max="30000" step="0.5" value="5"><select id="volcano-plume-unit" class="unit-select"><option value="km" selected>km</option><option value="m">m</option></select></div></label>
+          <label class="field"><span>風速</span><div class="input-with-unit"><input id="volcano-wind-speed" type="number" min="0" max="540" step="1" value="20"><select id="volcano-wind-unit" class="unit-select"><option value="mps" selected>m/s</option><option value="kmh">km/h</option></select></div></label>
           <label class="field"><span>風下方向（灰が流れていく方向）</span><select id="volcano-wind-dir"><option value="0">北</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180" selected>南</option><option value="225">南西</option><option value="270">西</option><option value="315">北西</option></select></label>
-          <label class="field"><span>噴火継続時間（最大30日）</span><div class="input-with-unit"><input id="volcano-duration" type="number" min="5" max="43200" step="60" value="60"><b>分</b></div></label>
+          <label class="field"><span>噴火継続時間（最大30日）</span><div class="input-with-unit"><input id="volcano-duration" type="number" min="1" max="43200" step="1" value="60"><select id="volcano-duration-unit" class="unit-select"><option value="min" selected>分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
         </div>
         <div class="volcano-actions"><button id="volcano-run" class="small-primary" type="button">噴火シナリオを計算</button><button id="volcano-reset" class="toolbar-button" type="button">表示を消去</button></div>
         <p class="tsunami-hint" id="volcano-summary">火山を選択して条件を設定してください。掲載火山は代表的な火山の選択リストです。噴火警戒レベルと警戒範囲は火山ごとに異なるため、ここではシナリオ条件として扱います。</p>
         <div class="tsunami-alert-key"><span class="major">爆発的噴火：近傍危険域（概念表示）</span><span class="warning">降灰：風向・風速・噴煙高度からの簡易移流</span><span class="forecast">溶岩流：実際の地形流下計算ではありません</span></div>
       </section>
-      <section class="panel live-panel" id="live-controls" hidden>
-        <div class="section-heading"><div><div class="section-label"><span>02</span> 気象庁リアルタイム情報</div><h2>地震・津波・火山</h2></div><button id="live-refresh" class="small-primary" type="button">更新</button></div>
-        <div class="live-status" id="live-status"><span class="status-dot"></span> 未取得</div>
-        <div class="live-meta" id="live-updated">最終取得：—</div>
-        <label class="field threshold-field"><span>表示する情報</span><select id="live-filter"><option value="all">すべて</option><option value="earthquake">地震</option><option value="tsunami">津波</option><option value="volcano">火山</option><option value="other">その他</option></select></label>
-        <label class="toggle-row"><span><strong>60秒ごとに自動更新</strong><small>AUTO REFRESH</small></span><input id="live-auto" type="checkbox" checked><i></i></label>
-        <div class="live-events" id="live-events" aria-live="polite"><p class="empty-live">「更新」を押すと気象庁の公開フィードを取得します。</p></div>
-        <div class="live-history-heading">この端末で取得した履歴</div><div class="live-history" id="live-history"></div>
-        <p class="tsunami-hint">気象庁の公開XMLフィードを取得します。ブラウザーのCORS制限により、file:// 起動で取得できない場合があります。その場合はローカルHTTPサーバー経由で開いてください。情報は発表データであり、緊急速報の代替ではありません。</p>
+
+      <section class="panel typhoon-panel" id="typhoon-controls" hidden>
+        <div class="section-label"><span>02</span> 台風シミュレーション</div>
+        <p class="tsunami-hint">中心位置と進行条件を設定し、時間制御で進路を再生します。風域は円形の概念表示で、実際の台風予報や暴風域の形状を再現するものではありません。</p>
+        <div class="location-picker">
+          <div class="location-readout"><span>台風中心の初期位置</span><strong id="typhoon-position">北緯 20.000° / 東経 130.000°</strong></div>
+          <button id="typhoon-pick" class="small-primary location-button" type="button">地図で中心を指定</button>
+        </div>
+        <div class="form-grid">
+          <label class="field"><span>中心の北緯</span><input id="typhoon-lat" type="number" min="0" max="45" step="0.01" value="20"></label>
+          <label class="field"><span>中心の東経</span><input id="typhoon-lon" type="number" min="100" max="180" step="0.01" value="130"></label>
+          <label class="field"><span>進行方向</span><select id="typhoon-direction"><option value="0">北</option><option value="20" selected>北北東</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180">南</option><option value="225">南西</option><option value="270">西</option><option value="315">北西</option></select></label>
+          <label class="field"><span>移動速度</span><div class="input-with-unit"><input id="typhoon-track-speed" type="number" min="0" max="100" step="1" value="25"><select id="typhoon-track-unit" class="unit-select"><option value="kmh" selected>km/h</option><option value="kt">kt</option></select></div></label>
+          <label class="field"><span>最大風速</span><div class="input-with-unit"><input id="typhoon-wind" type="number" min="0" max="150" step="1" value="45"><select id="typhoon-wind-unit" class="unit-select"><option value="mps" selected>m/s</option><option value="kmh">km/h</option></select></div></label>
+          <label class="field"><span>中心気圧</span><div class="input-with-unit"><input id="typhoon-pressure" type="number" min="850" max="1050" step="1" value="950"><b>hPa</b></div></label>
+          <label class="field"><span>暴風域（25m/s以上）</span><div class="input-with-unit"><input id="typhoon-storm-radius" type="number" min="0" max="1000" step="5" value="90"><select id="typhoon-radius-unit" class="unit-select"><option value="km" selected>km</option><option value="nm">海里</option></select></div></label>
+          <label class="field"><span>強風域（15m/s以上）</span><div class="input-with-unit"><input id="typhoon-gale-radius" type="number" min="0" max="2000" step="5" value="250"><select id="typhoon-gale-unit" class="unit-select"><option value="km" selected>km</option><option value="nm">海里</option></select></div></label>
+          <label class="field field-wide"><span>シミュレーション継続時間（最大30日）</span><div class="input-with-unit"><input id="typhoon-duration" type="number" min="1" max="720" step="1" value="120"><select id="typhoon-duration-unit" class="unit-select"><option value="hour" selected>時間</option><option value="day">日</option></select></div></label>
+        </div>
+        <div class="volcano-actions"><button id="typhoon-run" class="small-primary" type="button">台風シナリオを計算</button><button id="typhoon-reset" class="toolbar-button" type="button">表示を消去</button></div>
+        <p class="tsunami-hint" id="typhoon-summary">進路は一定の方向・速度で進む簡易シミュレーションです。中心気圧と風速も設定値を保持し、時間変化する実際の予報モデルではありません。</p>
+        <div class="tsunami-alert-key"><span class="warning">赤：暴風域（25m/s以上の想定範囲）</span><span class="forecast">黄：強風域（15m/s以上の想定範囲）</span></div>
+        <p class="tsunami-hint"><a href="https://www.jma.go.jp/bosai/map.html?contents=typhoon" target="_blank" rel="noopener">気象庁の台風情報を開く ↗</a></p>
       </section>
       <section class="panel display-panel">
         <div class="section-label"><span>03</span> 表示・警戒設定</div>
@@ -134,10 +147,21 @@
           </select>
         </label>
       </section>
+      <section class="panel live-entry-panel"><button id="mode-live" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">●</span><span><strong>リアルタイム情報を見る</strong><small>JMA LIVE DATA · シミュレーターとは別表示</small></span><b>LIVE</b></button></section>
+      <section class="panel live-panel" id="live-controls" hidden>
+        <div class="section-heading"><div><div class="section-label"><span>04</span> 気象庁リアルタイム情報</div><h2>発表データ一覧</h2></div><button id="live-refresh" class="small-primary" type="button">更新</button></div>
+        <div class="live-status" id="live-status"><span class="status-dot"></span> 未取得</div>
+        <div class="live-meta" id="live-updated">最終取得：—</div>
+        <label class="field threshold-field"><span>表示する情報</span><select id="live-filter"><option value="all">すべて</option><option value="earthquake">地震</option><option value="tsunami">津波</option><option value="volcano">火山</option><option value="typhoon">台風</option><option value="other">その他</option></select></label>
+        <label class="toggle-row"><span><strong>60秒ごとに自動更新</strong><small>AUTO REFRESH</small></span><input id="live-auto" type="checkbox" checked><i></i></label>
+        <div class="live-events" id="live-events" aria-live="polite"><p class="empty-live">「更新」を押すと気象庁の公開フィードを取得します。</p></div>
+        <div class="live-history-heading">この端末で取得した履歴</div><div class="live-history" id="live-history"></div>
+        <p class="tsunami-hint">気象庁の公開XMLフィードを取得します。ブラウザーのCORS制限により、file:// 起動で取得できない場合があります。その場合はローカルHTTPサーバー経由で開いてください。情報は発表データであり、緊急速報の代替ではありません。</p>
+      </section>
 
       <section class="model-note">
         <div class="note-icon">i</div>
-        <p><strong>モデルの注意</strong><br>地震・津波・火山のシミュレーションは簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
+        <p><strong>モデルの注意</strong><br>地震・津波・火山・台風は簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
       </section>
 
     </aside>
@@ -179,15 +203,17 @@
             <button id="reset-time" class="transport-button" type="button" title="最初に戻る">↺</button>
             <button id="play-pause" class="play-button" type="button"><span id="play-icon">▶</span><span id="play-text">再生</span></button>
             <button id="step-forward" class="transport-button" type="button" title="1秒進める">＋1s</button>
-            <label class="speed-control"><span>再生速度</span><select id="speed-select"><option>0.25</option><option>0.5</option><option value="1" selected>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option><option>50</option><option>100</option></select><b>×</b></label>
+            <label class="speed-control"><span>再生速度</span><select id="speed-select"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="3">3倍</option><option value="5">5倍</option><option value="10">10倍</option><option value="20">20倍</option><option value="50">50倍</option><option value="100">100倍（1秒で100秒）</option><option value="1000">1,000倍（1秒で約16分40秒）</option><option value="10000">10,000倍（1秒で約2時間46分40秒）</option><option value="60">1分/秒</option><option value="3600">1時間/秒</option><option value="86400">1日/秒</option></select><b>倍率</b></label>
+            <label class="speed-control time-unit-control"><span>時間表示</span><select id="time-unit-select"><option value="auto" selected>自動</option><option value="sec">秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></label>
           </div>
         </div>
         <div class="timeline-row"><span id="timeline-current">00:00.0</span><input id="timeline" type="range" min="0" max="600" step="0.1" value="0"><span id="timeline-end">10:00</span></div>
         <div class="timeline-caption"><span>開始</span><span id="simulation-state">PAUSED · READY</span><span>終了</span></div>
+        <p class="tsunami-hint timeline-hint">倍率は「実時間1秒あたりに進むシミュレーション時間」です。100倍なら1秒で100秒、1日/秒なら実時間1秒で1日進みます。</p>
       </section>
 
       <footer class="workspace-footer">
-        <span>DATA: GSI MAP TILES</span><span>MODEL: EARTHQUAKE + TSUNAMI + VOLCANO / LIVE JMA FEED</span><span>NOT FOR REAL-WORLD EMERGENCY DECISIONS</span>
+        <span>DATA: GSI MAP TILES</span><span>MODEL: EARTHQUAKE + TSUNAMI + VOLCANO + TYPHOON / JMA FEED</span><span>NOT FOR REAL-WORLD EMERGENCY DECISIONS</span>
       </footer>
     </section>
   </main>
