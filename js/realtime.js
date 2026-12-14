@@ -14,8 +14,14 @@
   const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const classify=t=>/台風|熱帯低気圧/.test(t)?"typhoon":/噴火|火山|降灰/.test(t)?"volcano":/津波/.test(t)?"tsunami":/地震|震度|震源|緊急地震/.test(t)?"earthquake":"other";
   const labels={earthquake:"地震",tsunami:"津波",volcano:"火山",typhoon:"台風",other:"その他"};
+  function formatJst(value){
+    if(!value)return "時刻不明";
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime()))return String(value);
+    return new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(date)+" JST";
+  }
   function renderHistory(){
-    historyBox.innerHTML=history.slice(0,12).map(x=>'<div class="history-event"><strong>'+esc(x.title)+'</strong><small>'+esc(x.updated)+' / '+esc(x.kindLabel)+'</small></div>').join("")||'<p class="empty-live">取得履歴はまだありません。</p>';
+    historyBox.innerHTML=history.slice(0,12).map(x=>'<div class="history-event"><strong>'+esc(x.title)+'</strong><small>'+esc(formatJst(x.updated))+' / '+esc(x.kindLabel)+'</small></div>').join("")||'<p class="empty-live">取得履歴はまだありません。</p>';
   }
   function render(events){
     list.innerHTML="";
@@ -26,7 +32,7 @@
       const kind=classify(e.title),card=document.createElement("article");card.className="live-event "+kind;
       const tag=document.createElement("span");tag.className="event-kind";tag.textContent=labels[kind];
       const title=document.createElement("strong");title.textContent=e.title;
-      const meta=document.createElement("small");meta.textContent=(e.updated||"発表時刻不明")+(e.summary?" / "+e.summary.slice(0,180):"");
+      const meta=document.createElement("small");meta.textContent=formatJst(e.updated)+(e.summary?" / "+e.summary.slice(0,180):"");
       card.append(tag,title,meta);list.appendChild(card);
     });
   }
@@ -91,7 +97,7 @@
       const enriched=await Promise.all(targets.map(enrich));
       render(allEvents);
       if(window.disasterAppState?.mode==="live")window.disasterAppMap?.updateLiveEvents(enriched);
-      updated.textContent="最終取得："+new Date().toLocaleString("ja-JP")+" / "+allEvents.length+"件";
+      updated.textContent="最終取得："+formatJst(new Date().toISOString())+" / "+allEvents.length+"件";
       status.className="live-status ok";
       status.textContent=results.every(r=>r.status==="fulfilled")?"接続成功 · 気象庁公開XML":"一部フィード接続 · 取得できた情報を表示";
       const known=new Set(history.map(x=>x.title+"|"+x.updated));
@@ -105,7 +111,7 @@
     }catch(error){
       status.className="live-status error";
       status.textContent="取得できません："+(error instanceof TypeError?"通信またはCORS制限":error.message);
-      updated.textContent="最終取得："+new Date().toLocaleString("ja-JP");
+      updated.textContent="最終取得："+formatJst(new Date().toISOString());
       list.innerHTML='<p class="empty-live">気象庁公開フィードへの接続に失敗しました。file:// 起動時はブラウザーのCORS制限が原因の可能性があります。ローカルHTTPサーバーで開くか、ネットワーク接続を確認してください。過去の履歴はこの端末に保存されています。</p>';
     }
   }
