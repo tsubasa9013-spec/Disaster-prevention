@@ -290,36 +290,44 @@ const IntensityCanvasLayer = L.Layer.extend({
   }
   function updateTsunami(source, elapsedSeconds, waterDepthM, sourceHeightM) {
     clearTsunami();
-    if (!source || elapsedSeconds < 0) return { maxHeight: 0, nearest: null };
-    const speed = window.TsunamiModel.waveSpeedKmS(waterDepthM);
-    const radiusKm = window.TsunamiModel.travelRadiusKm(elapsedSeconds, waterDepthM);
-    const ring = L.circle([source.lat, source.lon], { radius: Math.max(1000, radiusKm * 1000), color: "#18b9d5", weight: 3, opacity: .9, fillColor: "#24c9df", fillOpacity: .08, dashArray: "10 8", interactive: false }).addTo(map);
+    if (!source) return { maxHeight: 0, nearest: null, radiusKm: 0, speed: 0, reachedCount: 0, nextArrival: null };
+    const depth = Math.max(100, Number(waterDepthM) || 4000);
+    const speed = window.TsunamiModel.waveSpeedKmS(depth);
+    const elapsed = Math.max(0, Number(elapsedSeconds) || 0);
+    const radiusKm = window.TsunamiModel.travelRadiusKm(elapsed, depth);
+    const ring = L.circle([source.lat, source.lon], { radius: Math.max(1000, radiusKm * 1000), color: "#18b9d5", weight: 3, opacity: .9, fillColor: "#24c9df", fillOpacity: .06, dashArray: "10 8", interactive: false }).addTo(map);
     tsunamiLayers.rings.push(ring);
     const coast = [
-      ["釧路",42.98,144.38],["青森",40.82,140.74],["宮古",39.64,141.96],["大船渡",39.08,141.72],
-      ["仙台",38.27,141.02],["石巻",38.43,141.31],["小名浜",36.95,140.90],["銚子",35.74,140.86],
-      ["東京湾",35.45,139.85],["下田",34.68,138.95],["御前崎",34.60,138.22],["名古屋",34.95,136.85],
-      ["尾鷲",34.07,136.19],["和歌山",34.23,135.15],["高知",33.50,133.57],["室戸",33.28,134.15],
-      ["徳島",34.07,134.56],["松山",33.84,132.77],["広島",34.35,132.45],["高松",34.35,134.05],
-      ["宮崎",31.91,131.42],["鹿児島",31.60,130.56],["那覇",26.21,127.68]
+      ["北海道太平洋沿岸",42.98,144.38],["青森県太平洋沿岸",40.82,140.74],["岩手県沿岸",39.64,141.96],["宮城県沿岸",38.43,141.31],
+      ["福島県沿岸",37.05,140.90],["茨城県沿岸",36.37,140.62],["千葉県九十九里・外房",35.74,140.86],["東京湾内湾",35.45,139.85],
+      ["伊豆諸島",34.75,139.40],["静岡県沿岸",34.68,138.95],["愛知県外海",34.65,137.10],["三重県南部",34.07,136.19],
+      ["和歌山県沿岸",34.23,135.15],["徳島県沿岸",34.07,134.56],["高知県沿岸",33.50,133.57],["愛媛県宇和海",33.00,132.50],
+      ["大分県瀬戸内海沿岸",33.27,131.70],["宮崎県沿岸",31.91,131.42],["鹿児島県東部",31.60,130.56],["沖縄本島地方",26.21,127.68],
+      ["北海道日本海沿岸",43.20,140.50],["秋田県沿岸",39.72,140.10],["山形県沿岸",38.90,139.83],["新潟県上中下越",37.92,139.05],
+      ["富山県沿岸",36.80,137.20],["石川県能登",37.20,136.90],["福井県沿岸",35.90,136.00],["京都府沿岸",35.60,135.20],
+      ["兵庫県北部",35.65,134.85],["鳥取県沿岸",35.50,134.20],["島根県沿岸",35.47,133.05],["山口県日本海沿岸",34.60,131.40],
+      ["福岡県日本海沿岸",33.95,130.40],["長崎県西方",32.75,129.88],["熊本県天草",32.45,130.20],["佐賀県北部",33.50,129.80]
     ];
-    let maxHeight = 0, nearest = null;
+    let maxHeight = 0, nearest = null, reachedCount = 0, nextArrival = null;
     coast.forEach(([name, lat, lon]) => {
       const dLat = (lat - source.lat) * Math.PI / 180;
       const dLon = (lon - source.lon) * Math.PI / 180;
       const a = Math.sin(dLat/2)**2 + Math.cos(source.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLon/2)**2;
       const distance = 6371 * 2 * Math.asin(Math.sqrt(a));
-      if (distance > radiusKm) return;
       const height = window.TsunamiModel.heightAtDistance(sourceHeightM, distance, 650);
-      maxHeight = Math.max(maxHeight, height);
-      if (!nearest || height > nearest.height) nearest = { name, height, distance };
+      const arrival = window.TsunamiModel.travelTimeSeconds(distance, depth);
+      const reached = elapsed >= arrival;
       const level = window.TsunamiModel.alertLevel(height);
+      maxHeight = Math.max(maxHeight, height);
+      if (!nearest || height > nearest.height) nearest = { name, height, distance, arrival, reached };
+      if (!reached && height >= 0.2 && (!nextArrival || arrival < nextArrival.arrival)) nextArrival = { name, arrival, height };
+      if (reached) reachedCount += 1;
       const color = level.code === "major" ? "#d72e43" : level.code === "warning" ? "#f07836" : level.code === "advisory" ? "#e4c447" : "#45a9ce";
-      const marker = L.circleMarker([lat, lon], { radius: 8, color: "#fff", weight: 2, fillColor: color, fillOpacity: .95 }).addTo(map);
-      marker.bindTooltip(name + "：推定 " + height.toFixed(2) + "m / " + level.label);
+      const marker = L.circleMarker([lat, lon], { radius: reached ? 9 : 6, color: reached ? "#fff" : "#657c8e", weight: 2, fillColor: color, fillOpacity: reached ? .98 : .48 }).addTo(map);
+      marker.bindTooltip(name + "：予想 " + height.toFixed(2) + "m / " + level.label + " / " + (reached ? "到達想定" : "到達まで約" + Math.max(0, Math.ceil((arrival-elapsed)/60)) + "分"));
       tsunamiLayers.markers.push(marker);
     });
-    return { maxHeight, nearest, radiusKm, speed };
+    return { maxHeight, nearest, radiusKm, speed, reachedCount, nextArrival };
   }
   return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode };
 }
