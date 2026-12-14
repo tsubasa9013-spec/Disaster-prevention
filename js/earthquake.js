@@ -1,10 +1,11 @@
+(() => {
 // Earthquake model for the Disaster Prevention Lab.
 // This is an educational approximation, not the JMA operational calculation.
 
-export const WAVE_SPEEDS = Object.freeze({ p: 6.0, s: 3.5 }); // km/s, simplified average values
-export const INTENSITY_THRESHOLDS = Object.freeze([0.5, 1.5, 2.5, 3.5, 4.5, 5.0, 5.5, 6.0, 6.5]);
-export const INTENSITY_LABELS = Object.freeze(["0", "1", "2", "3", "4", "5弱", "5強", "6弱", "6強", "7"]);
-export const SOURCE_COLORS = Object.freeze(["#e04f63", "#8a62d6", "#2d94c7", "#d28a31", "#299c80", "#cb5caa", "#738c3d", "#657caa"]);
+const WAVE_SPEEDS = Object.freeze({ p: 6.0, s: 3.5 }); // km/s, simplified average values
+const INTENSITY_THRESHOLDS = Object.freeze([0.5, 1.5, 2.5, 3.5, 4.5, 5.0, 5.5, 6.0, 6.5]);
+const INTENSITY_LABELS = Object.freeze(["0", "1", "2", "3", "4", "5弱", "5強", "6弱", "6強", "7"]);
+const SOURCE_COLORS = Object.freeze(["#e04f63", "#8a62d6", "#2d94c7", "#d28a31", "#299c80", "#cb5caa", "#738c3d", "#657caa"]);
 
 const EARTH_RADIUS_KM = 6371.0088;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -13,7 +14,7 @@ const smoothstep = (value) => {
   return t * t * (3 - 2 * t);
 };
 
-export function haversineKm(lat1, lon1, lat2, lon2) {
+function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = Math.PI / 180;
   const dLat = (lat2 - lat1) * toRad;
   const dLon = (lon2 - lon1) * toRad;
@@ -22,7 +23,7 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(clamp(a, 0, 1)));
 }
 
-export function hypocentralDistanceKm(source, lat, lon) {
+function hypocentralDistanceKm(source, lat, lon) {
   const horizontal = haversineKm(source.lat, source.lon, lat, lon);
   return Math.hypot(horizontal, Math.max(0, Number(source.depth) || 0));
 }
@@ -32,7 +33,7 @@ export function hypocentralDistanceKm(source, lat, lon) {
  * Input magnitude is treated as JMA magnitude Mjma. The reference site is
  * stiff ground (Vs30 ~= 600 m/s); no local site amplification is applied.
  */
-export function estimatePeakPgv(source, lat, lon) {
+function estimatePeakPgv(source, lat, lon) {
   const mjma = clamp(Number(source.mag) || 0, 1, 9.9);
   const depth = clamp(Number(source.depth) || 0, 0, 700);
   const mw = mjma - 0.171;
@@ -56,12 +57,12 @@ export function estimatePeakPgv(source, lat, lon) {
   };
 }
 
-export function estimatedIntensityFromPgv(pgv) {
+function estimatedIntensityFromPgv(pgv) {
   if (!Number.isFinite(pgv) || pgv <= 0) return -1;
   return 2.68 + 1.72 * Math.log10(pgv);
 }
 
-export function intensityIndex(intensity) {
+function intensityIndex(intensity) {
   if (!Number.isFinite(intensity) || intensity < 0.5) return -1;
   for (let i = 0; i < INTENSITY_THRESHOLDS.length; i += 1) {
     if (intensity < INTENSITY_THRESHOLDS[i]) return i;
@@ -69,12 +70,12 @@ export function intensityIndex(intensity) {
   return 9;
 }
 
-export function intensityLabel(intensity) {
+function intensityLabel(intensity) {
   const index = intensityIndex(intensity);
   return index < 0 ? "0未満" : INTENSITY_LABELS[index];
 }
 
-export function waveRadiusKm(elapsedSeconds, depthKm, velocityKmPerSecond) {
+function waveRadiusKm(elapsedSeconds, depthKm, velocityKmPerSecond) {
   if (elapsedSeconds <= 0) return 0;
   const travelDistance = elapsedSeconds * velocityKmPerSecond;
   if (travelDistance <= depthKm) return 0;
@@ -85,7 +86,7 @@ export function waveRadiusKm(elapsedSeconds, depthKm, velocityKmPerSecond) {
  * A smooth time envelope for visualising the arrival and decay of shaking.
  * The peak PGV is empirical; the envelope is a display approximation.
  */
-export function currentPgvForSource(source, lat, lon, simulationTimeSeconds) {
+function currentPgvForSource(source, lat, lon, simulationTimeSeconds) {
   const age = simulationTimeSeconds - Math.max(0, Number(source.delay) || 0);
   if (age <= 0) return 0;
 
@@ -109,7 +110,7 @@ export function currentPgvForSource(source, lat, lon, simulationTimeSeconds) {
   return peak * rise * decay;
 }
 
-export function combinedCurrentPgv(sources, lat, lon, simulationTimeSeconds) {
+function combinedCurrentPgv(sources, lat, lon, simulationTimeSeconds) {
   let squaredSum = 0;
   for (const source of sources) {
     const pgv = currentPgvForSource(source, lat, lon, simulationTimeSeconds);
@@ -118,14 +119,24 @@ export function combinedCurrentPgv(sources, lat, lon, simulationTimeSeconds) {
   return Math.sqrt(squaredSum);
 }
 
-export function currentIntensityAt(sources, lat, lon, simulationTimeSeconds) {
+function currentIntensityAt(sources, lat, lon, simulationTimeSeconds) {
   return estimatedIntensityFromPgv(combinedCurrentPgv(sources, lat, lon, simulationTimeSeconds));
 }
 
-export function formatSimulationTime(seconds) {
+function formatSimulationTime(seconds) {
   const safeSeconds = Math.max(0, Number(seconds) || 0);
   const minutes = Math.floor(safeSeconds / 60);
   const wholeSeconds = Math.floor(safeSeconds % 60);
   const tenths = Math.floor((safeSeconds % 1) * 10);
   return String(minutes).padStart(2, "0") + ":" + String(wholeSeconds).padStart(2, "0") + "." + tenths;
 }
+
+
+window.EarthquakeModel = {
+  SOURCE_COLORS, WAVE_SPEEDS, INTENSITY_THRESHOLDS, INTENSITY_LABELS,
+  haversineKm, hypocentralDistanceKm, estimatePeakPgv,
+  estimatedIntensityFromPgv, intensityIndex, intensityLabel,
+  waveRadiusKm, currentPgvForSource, combinedCurrentPgv,
+  currentIntensityAt, formatSimulationTime
+};
+})();
