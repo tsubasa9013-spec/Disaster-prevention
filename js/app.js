@@ -280,7 +280,7 @@ function renderSimulation() {
     }else earthquakeMap.clearTsunami();
     if(volcano&&window.disasterVolcanoScenario){
       const elapsed=t-overviewDelay("Volcano"),end=window.disasterVolcanoScenario.durationMin*60;
-      if(elapsed>=0&&elapsed<=end){earthquakeMap.updateVolcano(window.disasterVolcanoScenario,elapsed);active.push("火山噴火");}else earthquakeMap.clearVolcano();
+      if(elapsed>=0&&elapsed<end){earthquakeMap.updateVolcano(window.disasterVolcanoScenario,elapsed);active.push("火山噴火");}else earthquakeMap.clearVolcano();
     }else earthquakeMap.clearVolcano();
     if(typhoon&&window.disasterTyphoonScenario){
       const elapsed=t-overviewDelay("Typhoon"),end=window.disasterTyphoonScenario.durationHours*3600;
@@ -298,7 +298,7 @@ function renderSimulation() {
     return;
   }
   if (state.mode === "volcano") {
-    if (window.disasterVolcanoScenario && state.simulationTime <= window.disasterVolcanoScenario.durationMin*60) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
+    if (window.disasterVolcanoScenario && state.simulationTime < window.disasterVolcanoScenario.durationMin*60) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
     else earthquakeMap.clearVolcano();
     elements.maxLabel.textContent = "VOLCANO PROGRESS";
     elements.maxCaption.textContent = "噴火シナリオの経過時間";
