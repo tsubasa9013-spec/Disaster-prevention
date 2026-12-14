@@ -409,10 +409,10 @@ const IntensityCanvasLayer = L.Layer.extend({
     const center = [scenario.lat, scenario.lon];
     const radiusKm = scenario.style === "explosive" ? 8 + scenario.level * 1.5 : scenario.style === "effusive" ? 3 + scenario.level * .8 : 1.5;
     const danger = L.circle(center, {radius:radiusKm*1000,color:scenario.style==="effusive"?"#bd4939":"#b72d38",weight:2,dashArray:"6 6",fillColor:scenario.style==="effusive"?"#e56b48":"#d94a45",fillOpacity:.10,interactive:false}).addTo(map);
-    danger.bindTooltip(scenario.style==="effusive"?"溶岩流出シナリオ範囲（概念）":scenario.style==="explosive"?"爆発的噴火の近傍表示範囲（概念）":"火口周辺の表示範囲（概念）");
+    danger.bindTooltip(scenario.style==="effusive"?"溶岩流出シナリオ範囲（概念）":scenario.style==="explosive"?"火砕流・噴石等の近傍表示範囲（概念）":"火口周辺の表示範囲（概念）");
     volcanoLayers.push(danger);
     const bearing = (scenario.windDirection + 180) % 360;
-    const distanceKm = Math.max(5, scenario.windSpeed * 3.6 * (scenario.durationMin/60) * 0.65 + scenario.plumeKm * 2);
+    const distanceKm = Math.max(5, Math.min(1200, scenario.windSpeed * 3.6 * (scenario.durationMin/60) * 0.65 + scenario.plumeKm * 2));
     const destination = (origin, bearingDeg, distance) => {
       const R=6371, br=bearingDeg*Math.PI/180, lat1=origin.lat*Math.PI/180, lon1=origin.lon*Math.PI/180, d=distance/R;
       const lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(br));
