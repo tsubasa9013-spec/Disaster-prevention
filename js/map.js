@@ -303,7 +303,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     tsunamiLayers.markers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
     tsunamiLayers.rings = []; tsunamiLayers.markers = [];
   }
-  function updateTsunami(source, elapsedSeconds, waterDepthM, sourceHeightM) {
+  function updateTsunami(source, elapsedSeconds, waterDepthM, sourceHeightM, attenuationKm = 650) {
     clearTsunami();
     if (!source) return { maxHeight: 0, nearest: null, radiusKm: 0, speed: 0, reachedCount: 0, nextArrival: null };
     const depth = Math.max(100, Number(waterDepthM) || 4000);
@@ -329,7 +329,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       const dLon = (lon - source.lon) * Math.PI / 180;
       const a = Math.sin(dLat/2)**2 + Math.cos(source.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.sin(dLon/2)**2;
       const distance = 6371 * 2 * Math.asin(Math.sqrt(a));
-      const height = window.TsunamiModel.heightAtDistance(sourceHeightM, distance, 650);
+      const height = window.TsunamiModel.heightAtDistance(sourceHeightM, distance, attenuationKm);
       const arrival = window.TsunamiModel.travelTimeSeconds(distance, depth);
       const reached = elapsed >= arrival;
       const level = window.TsunamiModel.alertLevel(height);
