@@ -327,3 +327,25 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 /* JMA live feed source and official portal links */
 .live-source{display:block;color:#718ba0;font-size:8px;margin:3px 0 5px}.live-detail-link,.live-official-links a{color:#83d6f1;text-decoration:none;font-size:9px}.live-detail-link{display:inline-block;margin-top:7px}.live-detail-link:hover,.live-official-links a:hover{text-decoration:underline}.live-official-links{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.live-official-links a{padding:6px 8px;border:1px solid #36536a;border-radius:5px;background:#132638}
+
+
+/* Simplified overview controls */
+.overview-panel .overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.overview-panel .overview-row{min-width:0;border:1px solid #30465b;border-radius:9px;background:#101c29;overflow:hidden}
+.overview-panel .overview-card-summary{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 11px;cursor:pointer;list-style:none}
+.overview-panel .overview-card-summary::-webkit-details-marker{display:none}
+.overview-panel .overview-card-name{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.overview-panel .overview-card-name strong{font-size:12px;color:#e5edf4}
+.overview-panel .overview-card-name small{font-size:8px;letter-spacing:.08em;color:#7891a6}
+.overview-panel .overview-expand{font-size:9px;color:#8fa9bd;white-space:nowrap}
+.overview-panel .overview-row[open] .overview-expand{color:#80c9e7}
+.overview-panel .overview-switch input{position:absolute;opacity:0;pointer-events:none}
+.overview-panel .overview-switch i{display:block;width:31px;height:18px;border-radius:20px;background:#405064;position:relative;flex:none}
+.overview-panel .overview-switch i:after{content:"";position:absolute;width:12px;height:12px;left:3px;top:3px;border-radius:50%;background:#d5e0e8;transition:transform .15s}
+.overview-panel .overview-switch input:checked+i{background:#267da4}
+.overview-panel .overview-switch input:checked+i:after{transform:translateX(13px);background:#fff}
+.overview-panel .overview-delay{padding:0 11px 10px;border-top:1px solid #263b4e}
+.overview-panel .overview-delay .field{margin:9px 0 0}
+.overview-panel .overview-delay .field>span{font-size:10px}
+.overview-panel .overview-delay input,.overview-panel .overview-delay select{min-width:0}
+@media(max-width:520px){.overview-panel .overview-grid{grid-template-columns:1fr}.overview-panel .overview-card-summary{min-height:54px}}
