@@ -71,6 +71,15 @@
         <label class="toggle-row"><span><strong>震度分布の表示</strong><small>ESTIMATED INTENSITY</small></span><input id="show-intensity" type="checkbox" checked><i></i></label>
         <label class="toggle-row"><span><strong>警戒パネルを赤色表示</strong><small>RED ALERT STYLE</small></span><input id="red-alert" type="checkbox" checked><i></i></label>
         <label class="toggle-row"><span><strong>警報音・揺れの効果音</strong><small>SYNTHETIC AUDIO</small></span><input id="sound-enabled" type="checkbox" checked><i></i></label>
+        <label class="field threshold-field"><span>都道府県ごとの表示地点数</span>
+          <select id="regional-count">
+            <option value="1">1地点 / 都道府県</option>
+            <option value="2">2地点 / 都道府県</option>
+            <option value="3" selected>3地点 / 都道府県</option>
+            <option value="4">4地点 / 都道府県</option>
+            <option value="5">5地点 / 都道府県</option>
+          </select>
+        </label>
         <label class="field threshold-field"><span>警戒表示のしきい値</span>
           <select id="alert-threshold">
             <option value="4.5" selected>震度5弱相当以上</option>
