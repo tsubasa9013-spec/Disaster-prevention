@@ -3,7 +3,8 @@ const Tsunami = window.TsunamiModel;
 const { createEarthquakeMap } = window.EarthquakeMap;
 
 const MAX_SOURCES = 8;
-const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
+const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100, 1000, 10000, 60, 3600, 86400];
+const speedText = speed => ({60:"1分/秒",3600:"1時間/秒",86400:"1日/秒"})[speed] || speed+"倍速";
 
 const elements = {
   sourceList: document.getElementById("source-list"),
@@ -111,7 +112,7 @@ function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
   const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;
   const volcanoDuration = Number(elements.volcanoDuration?.value) || 0;
-  return Math.min(86400, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration * 60));
+  return Math.min(2592000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration * 60));
 }
 
 function formatClock(seconds) {
@@ -184,7 +185,7 @@ function setPlaying(playing) {
   state.lastFrame = 0;
   elements.playIcon.textContent = playing ? "Ⅱ" : "▶";
   elements.playText.textContent = playing ? "一時停止" : "再生";
-  elements.simulationState.textContent = playing ? "RUNNING · " + state.speed + "×" : "PAUSED · READY";
+  elements.simulationState.textContent = playing ? "RUNNING · " + speedText(state.speed) : "PAUSED · READY";
 }
 
 function updateAlert() {
@@ -540,7 +541,7 @@ function bindEvents() {
   elements.speed.addEventListener("change", () => {
     const selectedSpeed = Number(elements.speed.value);
     state.speed = SPEED_OPTIONS.includes(selectedSpeed) ? selectedSpeed : 1;
-    if (state.playing) elements.simulationState.textContent = "RUNNING · " + state.speed + "×";
+    if (state.playing) elements.simulationState.textContent = "RUNNING · " + speedText(state.speed);
   });
   elements.timeline.addEventListener("input", () => {
     setPlaying(false);
