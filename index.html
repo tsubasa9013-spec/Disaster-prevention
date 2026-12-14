@@ -16,6 +16,7 @@
   <script defer src="js/volcano.js"></script>
   <script defer src="js/typhoon.js"></script>
   <script defer src="js/rainflood.js"></script>
+  <script defer src="js/landslide.js"></script>
   <script defer src="js/realtime.js"></script>
 </head>
 <body>
@@ -40,7 +41,7 @@
           <button id="mode-volcano" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">♨</span><span><strong>火山噴火</strong><small>VOLCANO</small></span><b>READY</b></button>
           <button id="mode-typhoon" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">◉</span><span><strong>台風</strong><small>TYPHOON SCENARIO</small></span><b>READY</b></button>
           <button id="mode-rainflood" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol rainflood-symbol">⋮</span><span><strong>豪雨・洪水</strong><small>HEAVY RAIN / FLOOD</small></span><b>READY</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol">⌁</span><span><strong>土砂災害</strong><small>LANDSLIDE</small></span><b>PLANNED</b></button>
+          <button id="mode-landslide" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">⛰</span><span><strong>土砂災害</strong><small>LANDSLIDE SCENARIO</small></span><b>READY</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol storm-surge-symbol">∽</span><span><strong>高潮</strong><small>STORM SURGE</small></span><b>PLANNED</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">❄</span><span><strong>大雪・暴風雪</strong><small>HEAVY SNOW</small></span><b>PLANNED</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol lightning-symbol">ϟ</span><span><strong>雷・竜巻</strong><small>LIGHTNING / TORNADO</small></span><b>PLANNED</b></button>
@@ -56,6 +57,7 @@
           <div class="overview-row"><label class="toggle-row"><span><strong>火山噴火を表示</strong><small>VOLCANO</small></span><input id="overview-volcano-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-volcano-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-volcano-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
           <div class="overview-row"><label class="toggle-row"><span><strong>台風を表示</strong><small>TYPHOON</small></span><input id="overview-typhoon-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-typhoon-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-typhoon-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
           <div class="overview-row"><label class="toggle-row"><span><strong>豪雨・洪水を表示</strong><small>HEAVY RAIN / FLOOD</small></span><input id="overview-rainflood-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-rainflood-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-rainflood-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
+          <div class="overview-row"><label class="toggle-row"><span><strong>土砂災害を表示</strong><small>LANDSLIDE</small></span><input id="overview-landslide-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-landslide-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-landslide-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
         </div>
         <p class="tsunami-hint" id="overview-summary">有効な災害を同じ時間軸で重ねて表示します。各災害の開始遅延はここで一括調整できます。</p>
       </section>
@@ -156,6 +158,19 @@
         <div class="tsunami-alert-key"><span class="forecast">青：雨域（設定した雨量）</span><span class="warning">黄：累積雨量50mm以上の浸水イメージ</span><span class="major">赤：累積雨量200mm以上の浸水イメージ</span></div>
         <p class="tsunami-hint">※実際の洪水予測ではありません。河川水位・標高・地形・排水能力・流域面積は未計算です。避難判断には気象庁・自治体の最新情報を使用してください。</p>
       </section>
+      <section class="panel landslide-panel" id="landslide-controls" hidden>
+        <div class="section-label"><span>02</span> 土砂災害シナリオ</div>
+        <p class="tsunami-hint">雨量・継続時間・地形感受性を使った概念シミュレーションです。実際の斜面地形、地質、地下水、土砂災害警戒区域は参照しません。</p>
+        <div class="location-picker"><div class="location-readout"><span>想定雨域の中心</span><strong id="landslide-position">北緯 35.680° / 東経 139.760°</strong></div><button id="landslide-pick" class="small-primary location-button" type="button">地図で位置を指定</button></div>
+        <div class="form-grid">
+          <label class="field"><span>中心の北緯</span><input id="landslide-lat" type="number" min="20" max="50" step="0.001" value="35.680"></label><label class="field"><span>中心の東経</span><input id="landslide-lon" type="number" min="120" max="155" step="0.001" value="139.760"></label>
+          <label class="field"><span>1時間雨量</span><div class="input-with-unit"><input id="landslide-rate" type="number" min="0" max="200" step="1" value="50"><b>mm/h</b></div></label><label class="field"><span>継続時間（最大72時間）</span><div class="input-with-unit"><input id="landslide-duration" type="number" min="0.1" max="72" step="0.1" value="6"><b>時間</b></div></label>
+          <label class="field"><span>影響範囲の半径</span><div class="input-with-unit"><input id="landslide-radius" type="number" min="5" max="300" step="5" value="80"><b>km</b></div></label><label class="field"><span>斜面感受性（仮定）</span><select id="landslide-sensitivity"><option value="0.7">低め</option><option value="1" selected>標準</option><option value="1.4">高め</option><option value="1.8">非常に高い</option></select></label>
+        </div>
+        <div class="volcano-actions"><button id="landslide-run" class="small-primary" type="button">土砂災害シナリオを計算</button><button id="landslide-reset" class="toolbar-button" type="button">表示を消去</button></div>
+        <p class="tsunami-hint" id="landslide-summary">条件を設定して計算してください。地点ごとに推定雨量と概念的な危険度を表示します。</p>
+        <div class="tsunami-alert-key"><span class="forecast">黄：注意相当</span><span class="warning">橙：警戒相当</span><span class="major">赤：危険相当</span></div>
+      </section>
       <section class="panel display-panel">
         <div class="section-label"><span>03</span> 表示・警戒設定</div>
         <div id="quake-display-options">
@@ -199,7 +214,7 @@
 
       <section class="model-note">
         <div class="note-icon">i</div>
-        <p><strong>モデルの注意</strong><br>地震・津波・火山・台風・豪雨洪水は簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
+        <p><strong>モデルの注意</strong><br>地震・津波・火山・台風・豪雨洪水・土砂災害は簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
       </section>
 
     </aside>
