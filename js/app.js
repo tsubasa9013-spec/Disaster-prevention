@@ -316,7 +316,7 @@ function renderSimulation() {
     elements.maxIntensity.textContent=active.join("・")||"—";
     elements.waveCount.parentElement.querySelector("span").textContent="HAZARD COUNT";
     elements.waveCount.parentElement.querySelector("small").textContent="現在表示中の災害数";
-    elements.waveCount.textContent=active.length+"/6";
+    elements.waveCount.textContent=active.length+"/7";
     elements.alertTitle.textContent=active.length?"総合シミュレーション再生中":"表示中の災害なし";
     elements.alertDetail.textContent=active.join(" / ")||"各災害のON設定・シナリオを確認してください";
     elements.alertCard.classList.remove("active-red","active-warning");
@@ -514,7 +514,7 @@ function setSimulationTime(seconds) {
 }
 
 async function handleMapClick(latlng) {
-  if (state.mode === "stormsurge" && state.stormSurgePicking) {const lat=clamp(Number(latlng.lat),0,50),lon=clamp(Number(latlng.lng),120,180);$("stormsurge-lat").value=lat.toFixed(3);$("stormsurge-lon").value=lon.toFixed(3);state.stormSurgePicking=false;earthquakeMap.setPlacementMode(false);window.disasterStormSurgeApply?.();return;}
+  if (state.mode === "stormsurge" && state.stormSurgePicking) {const lat=clamp(Number(latlng.lat),0,50),lon=clamp(Number(latlng.lng),120,180);document.getElementById("stormsurge-lat").value=lat.toFixed(3);document.getElementById("stormsurge-lon").value=lon.toFixed(3);state.stormSurgePicking=false;earthquakeMap.setPlacementMode(false);window.disasterStormSurgeApply?.();return;}
   if (state.mode === "landslide" && state.landslidePicking) {
     const lat=clamp(Number(latlng.lat),20,50),lon=clamp(Number(latlng.lng),120,155);
     document.getElementById("landslide-lat").value=lat.toFixed(3);document.getElementById("landslide-lon").value=lon.toFixed(3);
