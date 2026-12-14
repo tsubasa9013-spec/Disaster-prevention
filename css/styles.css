@@ -194,3 +194,25 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .map-instruction { transition: background .15s, color .15s; }
 #map.placing-source ~ .map-instruction { background: #15516a; color: #e8faff; }
 @media (max-width: 1120px) { .location-picker { grid-template-columns: 1fr; } .location-button { width: 100%; } }
+
+
+/* Broadcast-style regional intensity labels */
+.regional-intensity-icon { background: transparent; border: 0; }
+.intensity-bubble {
+  width: 31px; height: 31px; display: grid; place-items: center;
+  border: 2px solid rgba(255,255,255,.96); border-radius: 50%;
+  box-shadow: 0 1px 5px rgba(0,0,0,.55), 0 0 0 1px rgba(20,32,42,.35);
+  color: #14202a; font: 800 12px 'Noto Sans JP', sans-serif;
+  text-shadow: 0 1px rgba(255,255,255,.25);
+}
+.intensity-bubble.intensity-0 { background:#d9e5e9; }
+.intensity-bubble.intensity-1 { background:#92d8ee; }
+.intensity-bubble.intensity-2 { background:#6ecb9a; }
+.intensity-bubble.intensity-3 { background:#e2dc70; }
+.intensity-bubble.intensity-4 { background:#f3ae54; }
+.intensity-bubble.intensity-5 { background:#ee8750; }
+.intensity-bubble.intensity-6 { background:#e85e4d; }
+.intensity-bubble.intensity-7 { background:#c94c83; color:#fff; }
+.intensity-bubble.intensity-8 { background:#9565bd; color:#fff; }
+.intensity-bubble.intensity-9 { background:#6045a7; color:#fff; }
+.legend-note { color:#91a5b8; font-size:8px; margin-top:6px; }
