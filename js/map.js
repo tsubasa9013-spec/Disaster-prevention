@@ -126,7 +126,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     .then(response => {
       if (!response.ok) throw new Error("land mask request failed");
       return response.json();
-    }).then(data => { landMaskData = data; return data; })
+    }).then(data => { landMaskData = data; window.disasterAppRender?.(); return data; })
     .catch(error => {
       console.error("津波波源用の陸地判定データを読み込めませんでした", error);
       return null;
