@@ -12,7 +12,13 @@
   select.value=String(volcanoes.findIndex(v=>v[0]==="富士山"));
   function run(){
     summary.dataset.started="1";
-    const v=volcanoes[Number(select.value)]||volcanoes[0], l=Number(level.value), p=Math.max(.5,Math.min(30,Number(plume.value)||5)), w=Math.max(0,Math.min(150,Number(wind.value)||0)), d=Math.max(5,Math.min(1440,Number(duration.value)||60)), dir=Number(direction.value);
+    const v=volcanoes[Number(select.value)]||volcanoes[0], l=Number(level.value);
+    const pf={km:1,m:.001}[$("volcano-plume-unit")?.value||"km"];
+    const wf={mps:1,kmh:1/3.6}[$("volcano-wind-unit")?.value||"mps"];
+    const df={min:1,hour:60,day:1440}[$("volcano-duration-unit")?.value||"min"];
+    const p=Math.max(.5,Math.min(30,(Number(plume.value)||5)*pf));
+    const w=Math.max(0,Math.min(150,(Number(wind.value)||0)*wf));
+    const d=Math.max(1,Math.min(43200,(Number(duration.value)||60)*df)), dir=Number(direction.value);
     const radius=[0,2,3,5,8,12][l];
     window.disasterVolcanoScenario={name:v[0],lat:v[1],lon:v[2],level:l,plumeKm:p,windSpeed:w,windDirection:dir,durationMin:d,style:style.value,radiusKm:radius};
     window.disasterAppMap.updateVolcano(window.disasterVolcanoScenario,window.disasterAppState?.simulationTime||0);
@@ -27,6 +33,10 @@
     const alertCard=document.getElementById("alert-card"); if(alertCard){alertCard.classList.toggle("active-red",l>=4);alertCard.classList.toggle("active-warning",l===3);}
     if(window.disasterAppSetMode) window.disasterAppSetMode("volcano");
   }
+  window.disasterVolcanoApply=run;
+  window.disasterBindUnit?.(plume,$("volcano-plume-unit"),{km:1,m:.001},run);
+  window.disasterBindUnit?.(wind,$("volcano-wind-unit"),{mps:1,kmh:1/3.6},run);
+  window.disasterBindUnit?.(duration,$("volcano-duration-unit"),{min:1,hour:60,day:1440},run);
   $("volcano-run").addEventListener("click",run);
   $("volcano-reset").addEventListener("click",()=>{window.disasterAppMap.clearVolcano();window.disasterVolcanoScenario=null;summary.textContent="火山シナリオ表示を消去しました。";});
   [select,level,style,plume,wind,direction,duration].forEach(el=>el.addEventListener("change",()=>{if(window.disasterAppState?.mode==="volcano")run();}));
