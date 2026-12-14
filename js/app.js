@@ -9,8 +9,10 @@ const elements = {
   addSource: document.getElementById("add-source"),
   clearSources: document.getElementById("clear-sources"),
   fitJapan: document.getElementById("fit-japan"),
-  lat: document.getElementById("source-lat"),
-  lon: document.getElementById("source-lon"),
+  position: document.getElementById("source-position"),
+  chooseLocation: document.getElementById("choose-location"),
+  coordinateHint: document.getElementById("coordinate-hint"),
+  mapInstruction: document.getElementById("map-instruction"),
   mag: document.getElementById("source-mag"),
   depth: document.getElementById("source-depth"),
   delay: document.getElementById("source-delay"),
@@ -55,7 +57,8 @@ const state = {
   speed: 1,
   lastFrame: 0,
   lastRender: 0,
-  currentMaxIntensity: -1
+  currentMaxIntensity: -1,
+  placingSourceId: null
 };
 
 let nextSourceNumber = 2;
@@ -92,8 +95,7 @@ function syncTimelineRange() {
 function syncSourceForm() {
   const source = selectedSource();
   if (!source) return;
-  elements.lat.value = source.lat.toFixed(3);
-  elements.lon.value = source.lon.toFixed(3);
+  elements.position.textContent = "北緯 " + source.lat.toFixed(3) + "° / 東経 " + source.lon.toFixed(3) + "°";
   elements.mag.value = source.mag.toFixed(1);
   elements.depth.value = String(source.depth);
   elements.delay.value = String(source.delay);
@@ -206,6 +208,8 @@ function renderSimulation() {
 
 function selectSource(id) {
   if (!state.sources.some((source) => source.id === id)) return;
+  state.placingSourceId = null;
+  if (earthquakeMap) earthquakeMap.setPlacementMode(false);
   state.selectedId = id;
   syncSourceForm();
   renderSourceList();
@@ -216,8 +220,6 @@ function updateSelectedSourceFromForm() {
   const source = selectedSource();
   if (!source) return;
   const fields = [
-    ["lat", elements.lat, -90, 90, 3],
-    ["lon", elements.lon, -180, 180, 3],
     ["mag", elements.mag, 1, 9.9, 1],
     ["depth", elements.depth, 0, 700, 0],
     ["delay", elements.delay, 0, 7200, 0]
@@ -239,22 +241,29 @@ function addSource() {
   if (state.sources.length >= MAX_SOURCES) return;
   const id = "source-" + nextSourceNumber;
   nextSourceNumber += 1;
-  const newSource = {
-    id,
-    lat: 35.8,
-    lon: 138.2,
-    mag: 6.0,
-    depth: 20,
-    delay: 30
-  };
-  state.sources.push(newSource);
+  const reference = selectedSource() || initialSource();
+  state.sources.push({
+    id, lat: reference.lat, lon: reference.lon, mag: 6.0, depth: 20, delay: 30
+  });
   selectSource(id);
+  beginLocationPlacement(id);
+}
+
+function beginLocationPlacement(id) {
+  if (!state.sources.some((source) => source.id === id)) return;
+  state.placingSourceId = id;
+  earthquakeMap.setPlacementMode(true);
+  const index = state.sources.findIndex((source) => source.id === id) + 1;
+  elements.chooseLocation.textContent = "地図をクリックして設置中…";
+  elements.coordinateHint.textContent = "地図上をクリックすると、震源 " + index + " の位置が確定します。";
+  elements.mapInstruction.textContent = "設置先をクリックしてください";
 }
 
 function removeSource(id) {
   if (state.sources.length <= 1) return;
   state.sources = state.sources.filter((source) => source.id !== id);
   if (state.selectedId === id) state.selectedId = state.sources[0].id;
+  if (state.placingSourceId === id) { state.placingSourceId = null; earthquakeMap.setPlacementMode(false); }
   syncSourceForm();
   renderSourceList();
   syncTimelineRange();
@@ -265,6 +274,8 @@ function resetSources() {
   setPlaying(false);
   state.sources = [initialSource()];
   state.selectedId = "source-1";
+  state.placingSourceId = null;
+  earthquakeMap.setPlacementMode(false);
   nextSourceNumber = 2;
   state.simulationTime = 0;
   syncSourceForm();
@@ -278,10 +289,16 @@ function setSimulationTime(seconds) {
 }
 
 function handleMapClick(latlng) {
-  const source = selectedSource();
+  if (!state.placingSourceId) return;
+  const source = state.sources.find((item) => item.id === state.placingSourceId);
   if (!source) return;
   source.lat = Number(latlng.lat.toFixed(3));
   source.lon = Number(latlng.lng.toFixed(3));
+  state.placingSourceId = null;
+  earthquakeMap.setPlacementMode(false);
+  elements.chooseLocation.textContent = "地図で位置を指定";
+  elements.coordinateHint.textContent = "位置を変更する場合は、もう一度「地図で位置を指定」を押してください。";
+  elements.mapInstruction.textContent = "震源を選択して「地図で位置を指定」";
   syncSourceForm();
   renderSourceList();
   renderSimulation();
@@ -291,6 +308,7 @@ function bindEvents() {
   elements.addSource.addEventListener("click", addSource);
   elements.clearSources.addEventListener("click", resetSources);
   elements.fitJapan.addEventListener("click", earthquakeMap.fitJapan);
+  elements.chooseLocation.addEventListener("click", () => { const source = selectedSource(); if (source) beginLocationPlacement(source.id); });
   elements.sourceList.addEventListener("click", (event) => {
     const removeButton = event.target.closest("[data-remove-source]");
     if (removeButton) {
@@ -299,7 +317,7 @@ function bindEvents() {
       return;
     }
     const item = event.target.closest("[data-source-id]");
-    if (item) selectSource(item.dataset.sourceId);
+    if (item) { selectSource(item.dataset.sourceId); elements.chooseLocation.textContent = "地図で位置を指定"; elements.coordinateHint.textContent = "位置を変更する場合は、もう一度「地図で位置を指定」を押してください。"; elements.mapInstruction.textContent = "震源を選択して「地図で位置を指定」"; }
   });
   elements.sourceList.addEventListener("keydown", (event) => {
     if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-source-id]")) {
@@ -308,7 +326,7 @@ function bindEvents() {
     }
   });
 
-  [elements.lat, elements.lon, elements.mag, elements.depth, elements.delay].forEach((input) => {
+  [elements.mag, elements.depth, elements.delay].forEach((input) => {
     input.addEventListener("change", updateSelectedSourceFromForm);
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
