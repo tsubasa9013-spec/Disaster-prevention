@@ -330,7 +330,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 
 /* Simplified overview controls */
-.overview-panel .overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.overview-panel .overview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:12px}
 .overview-panel .overview-row{min-width:0;border:1px solid #30465b;border-radius:9px;background:#101c29;overflow:hidden}
 .overview-panel .overview-card-summary{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 11px;cursor:pointer;list-style:none}
 .overview-panel .overview-card-summary::-webkit-details-marker{display:none}
@@ -352,3 +352,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 /* Storm surge controls */
 .stormsurge-panel .form-grid{margin-top:12px}.stormsurge-panel input,.stormsurge-panel select{width:100%;min-width:0;height:34px;background:#0e1823;border:1px solid #304256;border-radius:6px;color:#f1f6fb;padding:0 9px;font:500 12px 'IBM Plex Mono',monospace}.stormsurge-panel .field select{padding:0 8px;font-family:'Noto Sans JP',sans-serif}.stormsurge-panel .volcano-actions{display:flex;gap:7px;margin-top:12px}.stormsurge-panel .volcano-actions button{flex:1}.mode-button.active#mode-stormsurge{background:#203b49;border-color:#55b6cf}@media(max-width:920px){.stormsurge-panel{grid-column:1/-1}}
+
+/* Heavy snow and blizzard scenario */
+.mode-button.active#mode-snow{background:#18394a;border-color:#72c8e8}.snow-panel .form-grid{margin-top:12px}.snow-panel input,.snow-panel select{width:100%;min-width:0;height:34px;background:#0e1823;border:1px solid #304256;border-radius:6px;color:#f1f6fb;padding:0 9px;font:500 12px "IBM Plex Mono",monospace}.snow-panel .field select{padding:0 8px;font-family:"Noto Sans JP",sans-serif}@media(max-width:920px){.snow-panel{grid-column:1/-1}}
