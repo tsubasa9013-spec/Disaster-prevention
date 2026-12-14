@@ -361,14 +361,24 @@ function setSimulationTime(seconds) {
   renderSimulation();
 }
 
-function handleMapClick(latlng) {
+async function handleMapClick(latlng) {
   if (state.mode === "tsunami" && state.tsunamiPicking) {
+    const land = await earthquakeMap.isLandAt(latlng);
+    if (!state.tsunamiPicking || state.mode !== "tsunami") return;
+    if (land === null) {
+      elements.tsunamiHint.textContent = "陸地判定データを読み込めません。通信状態を確認して再読み込みしてください。";
+      return;
+    }
+    if (land) {
+      elements.tsunamiHint.textContent = "そこは陸地です。津波の波源は海上に指定してください。";
+      return;
+    }
     state.tsunamiSource = { lat: Number(latlng.lat.toFixed(3)), lon: Number(latlng.lng.toFixed(3)) };
     elements.tsunamiLat.value = state.tsunamiSource.lat;
     elements.tsunamiLon.value = state.tsunamiSource.lon;
     state.tsunamiPicking = false;
     earthquakeMap.setPlacementMode(false);
-    elements.tsunamiHint.textContent = "波源位置を設定しました。";
+    elements.tsunamiHint.textContent = "海上に波源を設定しました。";
     renderSimulation();
     return;
   }
@@ -409,15 +419,36 @@ function bindEvents() {
     elements.tsunamiHint.textContent = linked ? "地震モードで選択中の震源を波源位置として使用します。波高は規模・深さからの仮定値で、実際の津波予測ではありません。" : "単独津波として、波源位置・初期水位・水深・遅延を手動設定します。";
     renderSimulation();
   });
-  [elements.tsunamiLat, elements.tsunamiLon, elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiAttenuation, elements.tsunamiDelay].forEach((el) => el.addEventListener("change", () => {
-    state.tsunamiSource.lat = clamp(Number(elements.tsunamiLat.value) || 37.75, 20, 50);
-    state.tsunamiSource.lon = clamp(Number(elements.tsunamiLon.value) || 142, 120, 155);
+  [elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiAttenuation, elements.tsunamiDelay].forEach((el) => {
+    el.addEventListener("change", renderSimulation);
+  });
+  async function validateManualTsunamiCoordinates() {
+    const proposed = {
+      lat: clamp(Number(elements.tsunamiLat.value) || 37.75, 20, 50),
+      lon: clamp(Number(elements.tsunamiLon.value) || 142, 120, 155)
+    };
+    const land = await earthquakeMap.isLandAt({ lat: proposed.lat, lng: proposed.lon });
+    if (land === null) {
+      elements.tsunamiHint.textContent = "陸地判定データを読み込めません。通信状態を確認してください。";
+      elements.tsunamiLat.value = state.tsunamiSource.lat;
+      elements.tsunamiLon.value = state.tsunamiSource.lon;
+      return;
+    }
+    if (land) {
+      elements.tsunamiHint.textContent = "入力した座標は陸地です。海上の座標を入力してください。";
+      elements.tsunamiLat.value = state.tsunamiSource.lat;
+      elements.tsunamiLon.value = state.tsunamiSource.lon;
+      return;
+    }
+    state.tsunamiSource = proposed;
+    elements.tsunamiHint.textContent = "海上の波源座標を更新しました。";
     renderSimulation();
-  }));
+  }
+  [elements.tsunamiLat, elements.tsunamiLon].forEach(el => el.addEventListener("change", validateManualTsunamiCoordinates));
   elements.tsunamiPick.addEventListener("click", () => {
     state.tsunamiPicking = true;
     earthquakeMap.setPlacementMode(true);
-    elements.tsunamiHint.textContent = "地図上の任意の場所をクリックしてください。海上だけでなく陸地も波源に設定できます。";
+    elements.tsunamiHint.textContent = "地図上の海をクリックしてください。陸地は波源に設定できません。";
   });
   elements.addSource.addEventListener("click", addSource);
   elements.clearSources.addEventListener("click", resetSources);
