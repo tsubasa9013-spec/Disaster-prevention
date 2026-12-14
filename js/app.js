@@ -573,6 +573,7 @@ async function handleMapClick(latlng) {
 
 function bindEvents() {
   function setMode(mode) {
+    if (state.mode === "stormsurge" && mode !== "stormsurge") { state.stormSurgePicking = false; earthquakeMap.setPlacementMode(false); }
     if (state.mode === "landslide" && mode !== "landslide" && mode !== "overview") {
       earthquakeMap.clearLandslide();
       state.landslidePicking = false;
