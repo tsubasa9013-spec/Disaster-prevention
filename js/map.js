@@ -524,6 +524,53 @@ const IntensityCanvasLayer = L.Layer.extend({
       scenario._fitted=true;
     }
   }
+  const rainFloodLayers = [];
+  function clearRainFlood() {
+    rainFloodLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
+    rainFloodLayers.length = 0;
+  }
+  function updateRainFlood(scenario, elapsedSeconds = 0) {
+    clearRainFlood();
+    if (!scenario) return { totalRainMm: 0, rainLabel: "—", floodLabel: "—", floodLevel: 0 };
+    const elapsed = Math.max(0, Math.min(scenario.durationHours * 3600, Number(elapsedSeconds) || 0));
+    const hours = elapsed / 3600;
+    const totalRainMm = scenario.rainRateMmH * hours;
+    const bearing = Number(scenario.direction) * Math.PI / 180;
+    const distanceKm = scenario.driftSpeedKmh * hours;
+    const R = 6371, lat1 = scenario.lat * Math.PI / 180, lon1 = scenario.lon * Math.PI / 180, d = distanceKm / R;
+    const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(bearing));
+    const lon2 = lon1 + Math.atan2(Math.sin(bearing) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+    const center = [lat2 * 180 / Math.PI, lon2 * 180 / Math.PI];
+    const rain = scenario.rainRateMmH;
+    const rainLabel = rain >= 80 ? "猛烈な雨" : rain >= 50 ? "非常に激しい雨" : rain >= 30 ? "激しい雨" : rain >= 20 ? "強い雨" : rain >= 10 ? "やや強い雨" : "弱い雨";
+    const rainColor = rain >= 80 ? "#a34cbd" : rain >= 50 ? "#d04d91" : rain >= 30 ? "#287fc4" : rain >= 20 ? "#299fc4" : "#59b9d4";
+    const path = L.polyline([[scenario.lat, scenario.lon], center], { color: "#2b83bd", weight: 2, dashArray: "5 6", opacity: .75, interactive: false }).addTo(map);
+    rainFloodLayers.push(path);
+    const rainOuter = L.circle(center, { radius: scenario.rainRadiusKm * 1000, color: rainColor, weight: 2, dashArray: "7 5", fillColor: rainColor, fillOpacity: .10, interactive: false }).addTo(map);
+    const rainCore = L.circle(center, { radius: scenario.rainRadiusKm * 420, color: rainColor, weight: 1, fillColor: rainColor, fillOpacity: .20, interactive: false }).addTo(map);
+    rainOuter.bindTooltip("雨域 / " + rain.toFixed(0) + " mm/h");
+    rainFloodLayers.push(rainOuter, rainCore);
+    let floodLevel = 0, floodLabel = "浸水表示なし", floodRadiusKm = 0;
+    if (totalRainMm >= 50) {
+      floodLevel = totalRainMm >= 200 ? 3 : totalRainMm >= 100 ? 2 : 1;
+      floodLabel = floodLevel === 3 ? "高リスク（概念）" : floodLevel === 2 ? "警戒（概念）" : "注意（概念）";
+      floodRadiusKm = Math.min(35, 1.5 + Math.sqrt(totalRainMm) * .72);
+      const colors = ["#e7c84c", "#e88c36", "#d94b40"];
+      const color = colors[floodLevel - 1];
+      const zone = L.circle([scenario.lat, scenario.lon], { radius: floodRadiusKm * 1000, color, weight: 2, dashArray: "5 4", fillColor: color, fillOpacity: .19, interactive: false }).addTo(map);
+      zone.bindTooltip("累積雨量 " + totalRainMm.toFixed(0) + " mm / " + floodLabel);
+      rainFloodLayers.push(zone);
+    }
+    const marker = L.circleMarker([scenario.lat, scenario.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#247bb4", fillOpacity: 1 }).addTo(map);
+    marker.bindPopup("<strong>豪雨・洪水シナリオ基準点</strong><br>1時間雨量：" + rain.toFixed(0) + " mm<br>累積雨量：" + totalRainMm.toFixed(1) + " mm<br>経過：" + hours.toFixed(1) + " 時間");
+    rainFloodLayers.push(marker);
+    if (!scenario._fitted) {
+      const pad = Math.max(2, scenario.rainRadiusKm / 111);
+      map.fitBounds([[scenario.lat - pad, scenario.lon - pad],[scenario.lat + pad, scenario.lon + pad]], { maxZoom: 7 });
+      scenario._fitted = true;
+    }
+    return { totalRainMm, rainLabel, floodLabel, floodLevel, floodRadiusKm, center };
+  }
   function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
   function updateLiveEvents(events) {
     clearLiveEvents();
@@ -538,7 +585,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       liveLayers.push(marker);
     });
   }
-  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateLiveEvents, clearLiveEvents };
+  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateRainFlood, clearRainFlood, updateLiveEvents, clearLiveEvents };
 }
 
 
