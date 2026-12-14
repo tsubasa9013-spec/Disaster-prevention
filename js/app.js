@@ -416,6 +416,8 @@ function bindEvents() {
     elements.mapSubheading.textContent = ({earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
     elements.legendTitle.textContent = mode === "tsunami" ? "沿岸地点の推定波高（参考）" : mode === "volcano" ? "火山・降灰シナリオ表示" : mode === "live" ? "気象庁発表地点（取得できた場合）" : "各地の推定震度（丸印）";
     elements.waveLegend.hidden = mode !== "earthquake";
+    if (mode !== "volcano") earthquakeMap.clearVolcano();
+    if (mode !== "live") earthquakeMap.clearLiveEvents();
     if (mode === "volcano" || mode === "live") {
       earthquakeMap.updateSources([], null, 0, {showP:false,showS:false,showIntensity:false,regionalCount:1}, () => {});
       earthquakeMap.clearTsunami();
