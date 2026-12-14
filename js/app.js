@@ -111,7 +111,7 @@ function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
   const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;
   const volcanoDuration = Number(elements.volcanoDuration?.value) || 0;
-  return Math.max(600, Math.min(86400, latestDelay + tsunamiDelay + 600, Math.max(600, volcanoDuration * 60)));
+  return Math.min(86400, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration * 60));
 }
 
 function formatClock(seconds) {
