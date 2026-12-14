@@ -171,6 +171,7 @@ const IntensityCanvasLayer = L.Layer.extend({
   intensityLayer.addTo(map);
   const tsunamiLayers = { rings: [], markers: [] };
   const volcanoLayers = [];
+  const typhoonLayers = [];
   const liveLayers = [];
   const markerLayers = new Map();
   const waveLayers = new Map();
@@ -464,18 +465,51 @@ const IntensityCanvasLayer = L.Layer.extend({
       scenario._fitted=true;
     }
   }
+  function clearTyphoon(){typhoonLayers.forEach(layer=>{if(map.hasLayer(layer))map.removeLayer(layer);});typhoonLayers.length=0;}
+  function updateTyphoon(scenario,elapsedSeconds=0){
+    clearTyphoon();if(!scenario)return;
+    const destination=(origin,bearingDeg,distanceKm)=>{
+      const R=6371,br=bearingDeg*Math.PI/180,lat1=origin.lat*Math.PI/180,lon1=origin.lon*Math.PI/180,d=distanceKm/R;
+      const lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(br));
+      const lon2=lon1+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(lat1),Math.cos(d)-Math.sin(lat1)*Math.sin(lat2));
+      return {lat:lat2*180/Math.PI,lon:lon2*180/Math.PI};
+    };
+    const durationSeconds=Math.max(1,scenario.durationHours*3600);
+    const elapsed=Math.max(0,Math.min(durationSeconds,elapsedSeconds));
+    const travelledKm=Math.max(0,scenario.trackSpeedKmh*elapsed/3600);
+    const center=destination(scenario,scenario.direction,travelledKm);
+    const steps=Math.max(1,Math.min(50,Math.ceil(travelledKm/40))),track=[];
+    for(let i=0;i<=steps;i++){const p=destination(scenario,scenario.direction,travelledKm*i/steps);track.push([p.lat,p.lon]);}
+    typhoonLayers.push(L.polyline(track,{color:"#287db7",weight:3,opacity:.9,interactive:false}).addTo(map));
+    const remainingHours=Math.min(24,Math.max(0,scenario.durationHours-elapsed/3600));
+    if(remainingHours>0){
+      const future=destination(center,scenario.direction,scenario.trackSpeedKmh*remainingHours);
+      typhoonLayers.push(L.polyline([[center.lat,center.lon],[future.lat,future.lon]],{color:"#287db7",weight:2,dashArray:"5 7",opacity:.55,interactive:false}).addTo(map));
+      typhoonLayers.push(L.circle([future.lat,future.lon],{radius:Math.max(30000,scenario.trackSpeedKmh*remainingHours*1000*.22),color:"#287db7",weight:1,dashArray:"4 5",fillOpacity:0,interactive:false}).addTo(map));
+    }
+    const gale=L.circle([center.lat,center.lon],{radius:Math.max(0,scenario.galeRadiusKm)*1000,color:"#c39b2e",weight:2,dashArray:"6 5",fillColor:"#e8c34f",fillOpacity:.10,interactive:false}).addTo(map);
+    const storm=L.circle([center.lat,center.lon],{radius:Math.max(0,scenario.stormRadiusKm)*1000,color:"#c8443c",weight:2,fillColor:"#d94b40",fillOpacity:.16,interactive:false}).addTo(map);
+    typhoonLayers.push(gale,storm);
+    const marker=L.circleMarker([center.lat,center.lon],{radius:9,color:"#fff",weight:2,fillColor:"#e35b3f",fillOpacity:1}).addTo(map);
+    marker.bindPopup("<strong>台風シナリオ中心</strong><br>中心気圧："+scenario.pressureHpa+" hPa<br>最大風速："+scenario.windSpeedMs.toFixed(1)+" m/s<br>経過："+Math.floor(elapsed/3600)+"時間");
+    marker.bindTooltip("台風中心 / "+scenario.pressureHpa+" hPa");typhoonLayers.push(marker);
+    if(!scenario._fitted){const bounds=L.latLngBounds(track).extend([center.lat,center.lon]);map.fitBounds(bounds.pad(.25),{maxZoom:7});scenario._fitted=true;}
+  }
   function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
   function updateLiveEvents(events) {
     clearLiveEvents();
     (events||[]).forEach(event => {
       if (!Number.isFinite(event.lat) || !Number.isFinite(event.lon)) return;
-      const color=event.kind==="volcano"?"#c56b32":event.kind==="tsunami"?"#d33c55":"#2689bd";
+      const color=event.kind==="volcano"?"#c56b32":event.kind==="tsunami"?"#d33c55":event.kind==="typhoon"?"#df8d2b":"#2689bd";
+      if(event.kind==="typhoon"&&Array.isArray(event.track)&&event.track.length>1){
+        const track=L.polyline(event.track.map(p=>[p.lat,p.lon]),{color:"#df8d2b",weight:3,dashArray:"5 6",opacity:.8,interactive:false}).addTo(map);liveLayers.push(track);
+      }
       const marker=L.circleMarker([event.lat,event.lon],{radius:8,color:"#fff",weight:2,fillColor:color,fillOpacity:.95}).addTo(map);
       marker.bindPopup("<strong>"+String(event.title||"気象庁発表").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+"</strong><br>"+String(event.updated||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])));
       liveLayers.push(marker);
     });
   }
-  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateLiveEvents, clearLiveEvents };
+  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateLiveEvents, clearLiveEvents };
 }
 
 
