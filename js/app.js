@@ -21,6 +21,7 @@ const elements = {
   showIntensity: document.getElementById("show-intensity"),
   redAlert: document.getElementById("red-alert"),
   soundEnabled: document.getElementById("sound-enabled"),
+  regionalCount: document.getElementById("regional-count"),
   alertThreshold: document.getElementById("alert-threshold"),
   playPause: document.getElementById("play-pause"),
   playIcon: document.getElementById("play-icon"),
@@ -227,7 +228,8 @@ function renderSimulation() {
     {
       showP: elements.showP.checked,
       showS: elements.showS.checked,
-      showIntensity: elements.showIntensity.checked
+      showIntensity: elements.showIntensity.checked,
+      regionalCount: Number(elements.regionalCount.value)
     },
     (maxIntensity) => {
       state.currentMaxIntensity = maxIntensity;
@@ -370,7 +372,7 @@ function bindEvents() {
     });
   });
 
-  [elements.showP, elements.showS, elements.showIntensity, elements.redAlert, elements.alertThreshold].forEach((input) => {
+  [elements.showP, elements.showS, elements.showIntensity, elements.redAlert, elements.alertThreshold, elements.regionalCount].forEach((input) => {
     input.addEventListener("change", renderSimulation);
   });
 
