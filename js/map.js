@@ -421,6 +421,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     const marker=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#e34b35",fillOpacity:1}).addTo(map);
     marker.bindPopup("<strong>"+String(scenario.name)+"</strong><br>噴火シナリオ / レベル"+scenario.level+"<br>経過 "+Math.floor(elapsedSeconds)+" 秒");
     volcanoLayers.push(marker);
+    let visualLayer = null;
     if (scenario.style === "effusive") {
       // Schematic lava flow: a visible red channel grows as simulation time advances.
       const bearing = 135;
@@ -431,6 +432,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       const lava=L.polyline(path,{color:"#f04424",weight:8,opacity:.98,lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
       const core=L.polyline(path,{color:"#ffb13b",weight:3,opacity:.95,lineCap:"round",lineJoin:"round",interactive:false}).addTo(map);
       volcanoLayers.push(edge,lava,core);
+      visualLayer = edge;
       for(let i=1;i<=4;i++){
         const f=((progress*2.4+i*.23)%1);
         const p=destination(scenario,bearing,lengthKm*f);
@@ -444,6 +446,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       const mid1=destination(scenario,bearing-90,distanceKm*.08), mid2=destination(scenario,bearing+90,distanceKm*.08);
       const ash=L.polygon([center,left,mid1,tip,mid2,right],{color:"#666a6d",weight:1,fillColor:"#85898c",fillOpacity:.48,interactive:false}).addTo(map);
       volcanoLayers.push(ash);
+      visualLayer = ash;
       // Drifting ash particles make the wind direction and elapsed time legible.
       for(let i=0;i<9;i++){
         const f=((progress*1.7+i/9)%1);
@@ -456,9 +459,9 @@ const IntensityCanvasLayer = L.Layer.extend({
         volcanoLayers.push(burst);
       }
     }
-    if (!scenario._fitted) {
-      const layer=volcanoLayers.find(x=>x.getBounds);
-      if(layer){map.fitBounds(layer.getBounds().pad(.18),{maxZoom:7});scenario._fitted=true;}
+    if (!scenario._fitted && visualLayer) {
+      map.fitBounds(visualLayer.getBounds().pad(.18),{maxZoom:7});
+      scenario._fitted=true;
     }
   }
   function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
