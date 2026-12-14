@@ -231,3 +231,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .tsunami-alert-key .advisory { color:#f2df86; border-left:3px solid #e4c447; }
 .tsunami-alert-key .forecast { color:#9dd8ec; border-left:3px solid #45a9ce; }
 .mode-button.active#mode-tsunami { background:#3a2c1b; border-color:#bb8540; }
+
+/* Tsunami coastal forecast visualization */
+.tsunami-panel .tsunami-alert-key { line-height: 1.5; }
+.tsunami-panel .tsunami-alert-key span { white-space: normal; }
+.mode-button.active#mode-tsunami { background:#3a2c1b; border-color:#bb8540; }
