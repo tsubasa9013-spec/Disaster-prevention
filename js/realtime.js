@@ -30,9 +30,25 @@
       const entries=[...doc.querySelectorAll("entry")].map(e=>({
         title:e.querySelector("title")?.textContent?.trim()||"タイトルなし",
         updated:e.querySelector("updated")?.textContent?.trim()||e.querySelector("published")?.textContent?.trim()||"",
-        summary:e.querySelector("summary")?.textContent?.trim()||""
+        summary:e.querySelector("summary")?.textContent?.trim()||"",
+        link:e.querySelector("link[rel='alternate']")?.getAttribute("href")||e.querySelector("link")?.getAttribute("href")||""
+      }));
+      const enriched=await Promise.all(entries.slice(0,10).map(async e=>{
+        if(!e.link)return e;
+        try{
+          const detail=await fetch(e.link,{cache:"no-store"});
+          if(!detail.ok)return e;
+          const xml=await detail.text();
+          const match=xml.match(/[+-](?:[0-8]?\\d|90)\\.\\d{2,}[+-](?:0\\d\\d|1[0-7]\\d|180)\\.\\d{2,}/);
+          if(match){
+            const pair=match[0].match(/[+-]\\d+\\.\\d+/g);
+            if(pair?.length>=2){e.lat=Number(pair[0]);e.lon=Number(pair[1]);}
+          }
+        }catch(_){}
+        return e;
       }));
       render(entries);
+      window.disasterAppMap?.updateLiveEvents(enriched);
       const now=new Date().toLocaleString("ja-JP");
       updated.textContent="最終取得："+now+" / "+entries.length+"件";
       status.className="live-status ok";status.textContent="接続成功 · 気象庁公開XML";
