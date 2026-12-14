@@ -121,16 +121,37 @@ const IntensityCanvasLayer = L.Layer.extend({
   }).addTo(map);
 
   // Natural Earth 1:50m land polygons, clipped to the Japan simulation region.
+  // Try the site-relative path first (GitHub Pages / local web server), then
+  // the repository's raw file as a fallback (for nested hosting paths).
   let landMaskData = null;
-  const landMaskPromise = fetch("./data/japan-region-land.geojson")
-    .then(response => {
-      if (!response.ok) throw new Error("land mask request failed");
-      return response.json();
-    }).then(data => { landMaskData = data; window.disasterAppRender?.(); return data; })
-    .catch(error => {
-      console.error("津波波源用の陸地判定データを読み込めませんでした", error);
-      return null;
-    });
+  async function loadLandMask() {
+    const urls = [
+      "./data/japan-region-land.geojson",
+      "https://raw.githubusercontent.com/tsubasa9013-spec/Disaster-prevention/main/data/japan-region-land.geojson"
+    ];
+    let lastError = null;
+    for (const url of urls) {
+      try {
+        const response = await fetch(url, { cache: "force-cache" });
+        if (!response.ok) throw new Error("HTTP " + response.status + " for " + url);
+        const data = await response.json();
+        if (data?.type !== "FeatureCollection" || !Array.isArray(data.features) || data.features.length === 0) {
+          throw new Error("Invalid land-mask GeoJSON from " + url);
+        }
+        landMaskData = data;
+        window.disasterAppRender?.();
+        return data;
+      } catch (error) {
+        lastError = error;
+        console.warn("陸地判定データの読み込み先を切り替えます:", url, error);
+      }
+    }
+    throw lastError || new Error("No land-mask source available");
+  }
+  const landMaskPromise = loadLandMask().catch(error => {
+    console.error("津波波源用の陸地判定データを読み込めませんでした", error);
+    return null;
+  });
   function pointInRing(lon, lat, ring) {
     let inside = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
