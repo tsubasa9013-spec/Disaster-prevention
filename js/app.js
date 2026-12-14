@@ -1,6 +1,5 @@
 const { SOURCE_COLORS, WAVE_SPEEDS, formatSimulationTime, intensityLabel } = window.EarthquakeModel;
 const Tsunami = window.TsunamiModel;
-const Tsunami = window.TsunamiModel;
 const { createEarthquakeMap } = window.EarthquakeMap;
 
 const MAX_SOURCES = 8;
