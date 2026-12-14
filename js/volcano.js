@@ -11,6 +11,7 @@
   volcanoes.forEach((v,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=v[0];select.appendChild(o);});
   select.value=String(volcanoes.findIndex(v=>v[0]==="富士山"));
   function run(){
+    summary.dataset.started="1";
     const v=volcanoes[Number(select.value)]||volcanoes[0], l=Number(level.value), p=Math.max(.5,Math.min(30,Number(plume.value)||5)), w=Math.max(0,Math.min(150,Number(wind.value)||0)), d=Math.max(5,Math.min(1440,Number(duration.value)||60)), dir=Number(direction.value);
     const radius=[0,2,3,5,8,12][l];
     window.disasterAppMap.updateVolcano({name:v[0],lat:v[1],lon:v[2],level:l,plumeKm:p,windSpeed:w,windDirection:dir,durationMin:d,radiusKm:radius});
@@ -29,5 +30,4 @@
   $("volcano-reset").addEventListener("click",()=>{window.disasterAppMap.clearVolcano();summary.textContent="火山シナリオ表示を消去しました。";});
   [select,level,style,plume,wind,direction,duration].forEach(el=>el.addEventListener("change",()=>{if(window.disasterAppState?.mode==="volcano")run();}));
   $("mode-volcano").addEventListener("click",()=>{window.disasterAppSetMode?.("volcano");if(!summary.dataset.started)run();});
-  run();
 })();
