@@ -1,10 +1,5 @@
-import {
-  SOURCE_COLORS,
-  WAVE_SPEEDS,
-  formatSimulationTime,
-  intensityLabel
-} from "./earthquake.js";
-import { createEarthquakeMap } from "./map.js";
+const { SOURCE_COLORS, WAVE_SPEEDS, formatSimulationTime, intensityLabel } = window.EarthquakeModel;
+const { createEarthquakeMap } = window.EarthquakeMap;
 
 const MAX_SOURCES = 8;
 const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
