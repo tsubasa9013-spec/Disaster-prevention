@@ -284,3 +284,27 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 #mode-overview.active{background:#243c4d;border-color:#70a7c4}
 @media(max-width:520px){.overview-panel .overview-row{grid-template-columns:1fr}.overview-panel .overview-row .field{max-width:none}}
 .live-meta{line-height:1.6;overflow-wrap:anywhere}
+
+/* UI refinement */
+.topbar { height: 66px; padding: 0 20px; }
+.app-shell { grid-template-columns: 326px minmax(0,1fr); min-height: calc(100vh - 66px); }
+.control-rail { gap: 9px; padding: 12px; }
+.panel { padding: 12px; border-radius: 10px; }
+.mode-grid { gap: 6px; margin-top: 9px; }
+.mode-button { min-height: 48px; padding: 7px; }
+.mode-button b { display: none; }
+.display-panel [hidden], .playback-panel [hidden] { display: none !important; }
+.limit-control { height: auto; min-height: 31px; flex-wrap: wrap; border-left: 1px solid #304256; padding: 5px 0 5px 10px; }
+.limit-control > input { accent-color: var(--cyan); }
+.limit-input { display: inline-flex; gap: 4px; align-items: center; }
+.limit-input input { width: 55px; height: 27px; border: 1px solid #3a5064; border-radius: 5px; background: #0f1a25; color: #e9f1f8; padding: 0 5px; font: 11px "IBM Plex Mono",monospace; }
+.limit-input select { width: 58px; height: 27px; border: 1px solid #3a5064; border-radius: 5px; background: #0f1a25; color: #e9f1f8; padding-left: 4px; font-size: 11px; }
+.limit-input :disabled { opacity: .4; }
+.playback-buttons { flex-wrap: wrap; row-gap: 7px; }
+.playback-top { align-items: flex-start; gap: 12px; }
+@media (max-width: 920px) {
+  .app-shell { min-height: 0; }
+  .control-rail { display: flex; }
+  .mode-panel { grid-row: auto; }
+  .limit-control { border-left: 0; padding-left: 0; }
+}
