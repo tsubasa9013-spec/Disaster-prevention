@@ -76,8 +76,8 @@
           <label class="field"><span>波高の減衰距離（手動）</span><div class="input-with-unit"><input id="tsunami-attenuation" type="number" min="30" max="5000" step="10" value="650"><b>km</b></div></label>
           <label class="field field-wide"><span>発生遅延</span><div class="input-with-unit"><input id="tsunami-delay" type="number" min="0" max="7200" step="1" value="0"><b>秒後</b></div></label>
         </div>
-        <button id="tsunami-pick" class="small-primary location-button" type="button">地図で波源を指定（陸地可）</button>
-        <p class="tsunami-hint" id="tsunami-mode-hint">地震モードで設定した震源を津波波源の参考位置として使用します。単独津波では海上・陸上を問わず地図上の任意の場所を波源にできます。減衰距離を大きくすると遠方でも波高が残り、小さくすると急速に弱まります。</p>
+        <button id="tsunami-pick" class="small-primary location-button" type="button">地図で波源を指定（海上のみ）</button>
+        <p class="tsunami-hint" id="tsunami-mode-hint">地震モードでは選択中の震源を使用します。単独津波の波源は海上のみ指定できます。減衰距離を大きくすると遠方でも波高が残り、小さくすると急速に弱まります。</p>
         <div class="tsunami-alert-key"><span class="major">大津波警報：予想高さ3m超（5m・10m・10m超）</span><span class="warning">津波警報：1m超～3m</span><span class="advisory">津波注意報：0.2m以上～1m</span><span class="forecast">津波予報：0.2m未満</span></div><p class="tsunami-hint">沿岸の代表地点ごとに予想波高・警報区分・到達想定を表示します。浸水・建物表示は行いません。</p>
       </section>
       <section class="panel display-panel">
