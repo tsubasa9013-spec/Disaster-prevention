@@ -491,7 +491,7 @@ function bindEvents() {
   }
   elements.modeEarthquake.addEventListener("click", () => setMode("earthquake"));
   elements.modeTsunami.addEventListener("click", () => setMode("tsunami"));
-  elements.modeVolcano.addEventListener("click", () => { setMode("volcano"); window.disasterVolcanoApply?.(); });
+  elements.modeVolcano.addEventListener("click", () => setMode("volcano"));
   elements.modeTyphoon.addEventListener("click", () => { setMode("typhoon"); window.disasterTyphoonApply?.(); });
   elements.modeLive.addEventListener("click", () => setMode("live"));
   window.disasterAppSetMode = setMode;
