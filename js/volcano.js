@@ -29,5 +29,5 @@
   $("volcano-run").addEventListener("click",run);
   $("volcano-reset").addEventListener("click",()=>{window.disasterAppMap.clearVolcano();summary.textContent="火山シナリオ表示を消去しました。";});
   [select,level,style,plume,wind,direction,duration].forEach(el=>el.addEventListener("change",()=>{if(window.disasterAppState?.mode==="volcano")run();}));
-  $("mode-volcano").addEventListener("click",()=>{window.disasterAppSetMode?.("volcano");if(!summary.dataset.started)run();});
+  $("mode-volcano").addEventListener("click",()=>{window.disasterAppSetMode?.("volcano");run();});
 })();
