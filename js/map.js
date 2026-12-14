@@ -558,6 +558,7 @@ const IntensityCanvasLayer = L.Layer.extend({
   }
   const rainFloodLayers = [];
   const stormSurgeLayers = [];
+  const snowLayers = [];
   const landslideLayers = [];
   function pointDistanceKm(lat1,lon1,lat2,lon2){const r=Math.PI/180,dLat=(lat2-lat1)*r,dLon=(lon2-lon1)*r,q=Math.sin(dLat/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,q))));}
   function regionalBadge(lat,lon,label,level,tooltip){const icon=L.divIcon({className:"hazard-point-icon",html:'<span class="hazard-badge hazard-level-'+level+'">'+label+'</span>',iconSize:[72,34],iconAnchor:[36,17]});const marker=L.marker([lat,lon],{icon,interactive:true,zIndexOffset:720});marker.bindTooltip(tooltip,{direction:"top",offset:[0,-12]});return marker;}
@@ -620,6 +621,26 @@ const IntensityCanvasLayer = L.Layer.extend({
   }
   function clearStormSurge(){stormSurgeLayers.forEach(layer=>{if(map.hasLayer(layer))map.removeLayer(layer);});stormSurgeLayers.length=0;}
   function updateStormSurge(s){clearStormSurge();if(!s)return {maxHeight:0,affectedCount:0,nearest:null};const coast=[["北海道太平洋",42.98,144.38],["青森",40.82,140.74],["岩手",39.64,141.96],["宮城",38.43,141.31],["福島",37.05,140.90],["茨城",36.37,140.62],["千葉外房",35.74,140.86],["東京湾",35.45,139.85],["神奈川",35.25,139.55],["静岡",34.68,138.95],["愛知",34.65,137.10],["三重",34.07,136.19],["和歌山",34.23,135.15],["大阪湾",34.60,135.40],["徳島",34.07,134.56],["高知",33.50,133.57],["愛媛",33.00,132.50],["大分",33.27,131.70],["宮崎",31.91,131.42],["鹿児島",31.60,130.56],["沖縄",26.21,127.68],["秋田",39.72,140.10],["山形",38.90,139.83],["新潟",37.92,139.05],["富山",36.80,137.20],["石川",37.20,136.90],["福井",35.90,136.00],["京都",35.60,135.20],["兵庫",35.65,134.85],["鳥取",35.50,134.20],["島根",35.47,133.05],["山口",34.60,131.40],["福岡",33.95,130.40],["長崎",32.75,129.88],["熊本",32.45,130.20],["佐賀",33.50,129.80]];const p=Math.max(850,Math.min(1050,Number(s.pressureHpa)||1013)),w=Math.max(0,Math.min(100,Number(s.windSpeedMs)||0)),r=Math.max(30,Number(s.radiusKm)||250),d=Math.max(1,Number(s.durationHours)||12),dir=(Number(s.windDirection)||0)*Math.PI/180,base=Math.max(0,1013-p)*.01,df=Math.min(1,Math.sqrt(d/6));let maxHeight=0,affectedCount=0,nearest=null;coast.forEach(([n,lat,lon])=>{const dist=pointDistanceKm(lat,lon,s.lat,s.lon),decay=Math.exp(-dist/Math.max(35,r*.72)),bearing=Math.atan2(Math.sin((lon-s.lon)*Math.PI/180)*Math.cos(lat*Math.PI/180),Math.cos(s.lat*Math.PI/180)*Math.sin(lat*Math.PI/180)-Math.sin(s.lat*Math.PI/180)*Math.cos(lat*Math.PI/180)*Math.cos((lon-s.lon)*Math.PI/180)),align=.55+.45*Math.max(0,Math.cos(bearing-dir)),h=Math.min(5,base+1.35*Math.pow(w/50,2)*decay*df*align),level=h>=2?4:h>=1?3:h>=.5?2:1;if(h>=.5)affectedCount++;if(h>maxHeight){maxHeight=h;nearest={name:n,height:h,distance:dist};}stormSurgeLayers.push(regionalBadge(lat,lon,h.toFixed(1)+"m",level,n+"：高潮の概念推定 "+h.toFixed(2)+" m（公式予測ではありません）").addTo(map));});const marker=L.circleMarker([s.lat,s.lon],{radius:8,color:"#fff",weight:2,fillColor:"#3d9fbe",fillOpacity:1}).addTo(map);marker.bindTooltip("仮想台風中心 / "+p+" hPa / 最大風速 "+w.toFixed(1)+" m/s");stormSurgeLayers.push(marker);return {maxHeight,affectedCount,nearest};}
+  function clearSnow(){snowLayers.forEach(layer=>{if(map.hasLayer(layer))map.removeLayer(layer);});snowLayers.length=0;}
+  function updateSnow(s,elapsedSeconds=0){
+    clearSnow();if(!s)return {maxDepthCm:0,affectedCount:0,blizzardLevel:0,blizzardLabel:"—"};
+    const hours=Math.max(0,Math.min(s.durationHours,Number(elapsedSeconds)/3600||0)),rate=Math.max(0,Number(s.snowRateCmH)||0),radius=Math.max(20,Number(s.radiusKm)||150),wind=Math.max(0,Number(s.windSpeedMs)||0),dir=(Number(s.windDirection)||0)*Math.PI/180;
+    const travel=Math.max(0,Number(s.driftSpeedKmh)||0)*hours,R=6371,d=travel/R,lat1=s.lat*Math.PI/180,lon1=s.lon*Math.PI/180;
+    const lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(dir)),lon2=lon1+Math.atan2(Math.sin(dir)*Math.sin(d)*Math.cos(lat1),Math.cos(d)-Math.sin(lat1)*Math.sin(lat2)),center=[lat2*180/Math.PI,lon2*180/Math.PI];
+    snowLayers.push(L.circle(center,{radius:radius*1000,color:"#8bd9f2",weight:2,dashArray:"7 5",fillColor:"#bcecff",fillOpacity:.20,interactive:false}).addTo(map));
+    const driftBearing=(dir+Math.PI)%(Math.PI*2),endLat=center[0]+Math.cos(driftBearing)*radius/111,endLon=center[1]+Math.sin(driftBearing)*radius/(111*Math.max(.2,Math.cos(center[0]*Math.PI/180)));
+    snowLayers.push(L.polyline([center,[endLat,endLon]],{color:"#e7f7ff",weight:3,dashArray:"5 7",opacity:.8,interactive:false}).addTo(map));
+    let maxDepthCm=0,affectedCount=0,maxBlizzard=0;
+    prefectures.forEach(([name,lat,lon])=>{
+      const dist=pointDistanceKm(lat,lon,center[0],center[1]),localRate=rate*Math.exp(-.5*(dist/Math.max(1,radius*.58))**2),depth=localRate*hours;
+      maxDepthCm=Math.max(maxDepthCm,depth);
+      const blizzard=wind>=18&&localRate>=3?3:wind>=15&&localRate>=1.5?2:wind>=10&&localRate>=.5?1:0;maxBlizzard=Math.max(maxBlizzard,blizzard);
+      if(depth>=1){affectedCount++;const level=depth>=50?4:depth>=30?3:depth>=10?2:1,marker=regionalBadge(lat,lon,Math.round(depth)+"cm",level,name+"：積雪の概念推定 "+depth.toFixed(1)+" cm / 降雪 "+localRate.toFixed(1)+" cm/h / 吹雪区分 "+(blizzard===3?"強い":blizzard===2?"高い":blizzard===1?"あり":"なし"));snowLayers.push(marker.addTo(map));}
+    });
+    const blizzardLabel=["なし","吹雪の可能性","吹雪相当","強い吹雪相当"][maxBlizzard],centerMarker=L.circleMarker(center,{radius:8,color:"#fff",weight:2,fillColor:"#72c8e8",fillOpacity:1}).addTo(map);
+    centerMarker.bindTooltip("降雪域中心 / "+rate.toFixed(1)+" cm/h / 風速 "+wind.toFixed(1)+" m/s");snowLayers.push(centerMarker);
+    return {maxDepthCm,affectedCount,blizzardLevel:maxBlizzard,blizzardLabel,center};
+  }
   function clearLandslide(){landslideLayers.forEach(layer=>{if(map.hasLayer(layer))map.removeLayer(layer);});landslideLayers.length=0;}
   function updateLandslide(scenario,elapsedSeconds=0){
     clearLandslide();if(!scenario)return {maxRisk:0,maxRiskLabel:"—",affectedCount:0,maxRainMmH:0,maxAccumulatedMm:0};
@@ -649,7 +670,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       liveLayers.push(marker);
     });
   }
-  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateRainFlood, clearRainFlood, updateStormSurge, clearStormSurge, updateLandslide, clearLandslide, updateLiveEvents, clearLiveEvents };
+  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateRainFlood, clearRainFlood, updateStormSurge, clearStormSurge, updateSnow, clearSnow, updateLandslide, clearLandslide, updateLiveEvents, clearLiveEvents };
 }
 
 
