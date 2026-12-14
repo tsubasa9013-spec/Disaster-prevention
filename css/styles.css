@@ -273,3 +273,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .timeline-row{grid-template-columns:minmax(72px,auto) minmax(80px,1fr) minmax(72px,auto)}
 .timeline-row span{white-space:nowrap}
 @media(max-width:920px){.speed-control select#speed-select{width:min(210px,58vw);max-width:58vw}}
+
+/* Combined all-hazards controls */
+.overview-panel .overview-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.overview-panel .overview-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.85fr);gap:12px;align-items:center;padding:10px;border:1px solid #2c3d50;border-radius:8px;background:#101c29}
+.overview-panel .overview-row .toggle-row{margin:0;border:0;padding:0;min-height:40px}
+.overview-panel .overview-row .field{margin:0;min-width:0}
+.overview-panel .overview-row .field>span{font-size:10px}
+.overview-panel .overview-row input[type=number],.overview-panel .overview-row select{min-width:0}
+#mode-overview.active{background:#243c4d;border-color:#70a7c4}
+@media(max-width:520px){.overview-panel .overview-row{grid-template-columns:1fr}.overview-panel .overview-row .field{max-width:none}}
+.live-meta{line-height:1.6;overflow-wrap:anywhere}
