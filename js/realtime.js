@@ -8,6 +8,8 @@
   const status=$("live-status"),updated=$("live-updated"),list=$("live-events"),historyBox=$("live-history");
   if(!status||!list)return;
   let timer=null,history=[],allEvents=[];
+  // Reuse detailed XML by URL; the Atom feed refreshes every minute.
+  const detailCache=new Map();
   try{history=JSON.parse(localStorage.getItem("dpl-jma-history")||"[]");}catch(_){}
   const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const classify=t=>/台風|熱帯低気圧/.test(t)?"typhoon":/噴火|火山|降灰/.test(t)?"volcano":/津波/.test(t)?"tsunami":/地震|震度|震源|緊急地震/.test(t)?"earthquake":"other";
@@ -61,14 +63,15 @@
   async function enrich(event){
     event.kind=classify(event.title);
     if(!event.link)return event;
+    if(detailCache.has(event.link))return Object.assign(event,detailCache.get(event.link));
     try{
       const response=await fetch(event.link,{cache:"no-store"});
       if(!response.ok)return event;
       const points=parseCoordinates(await response.text());
-      if(points.length){
-        event.lat=points[0].lat;event.lon=points[0].lon;
-        if(event.kind==="typhoon")event.track=points;
-      }
+      const details=points.length?{lat:points[0].lat,lon:points[0].lon,...(event.kind==="typhoon"?{track:points}:{})}:{};
+      detailCache.set(event.link,details);
+      if(detailCache.size>200)detailCache.delete(detailCache.keys().next().value);
+      Object.assign(event,details);
     }catch(_){}
     return event;
   }
