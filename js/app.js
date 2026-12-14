@@ -646,7 +646,7 @@ function bindEvents() {
       rainflood: ['<span class="legend-chip" style="background:#2388bd;color:white">雨域</span><span class="legend-chip" style="background:#e7c84c;color:#26313a">浸水イメージ</span><span class="legend-chip" style="background:#d94b40;color:white">高リスク</span>', '雨雲の移動と累積雨量の変化（概念表示）'],
       stormsurge: ['<span class="legend-chip" style="background:#45a9ce">0.5m未満</span><span class="legend-chip" style="background:#e4c447">0.5〜1m</span><span class="legend-chip" style="background:#f07836">1〜2m</span><span class="legend-chip" style="background:#d72e43;color:white">2m以上</span>', '気圧低下・風による簡易推定値。公式警報区分ではありません'],
       snow: ['<span class="legend-chip" style="background:#45a9ce">1cm以上</span><span class="legend-chip" style="background:#e4c447">10cm以上</span><span class="legend-chip" style="background:#f07836">30cm以上</span><span class="legend-chip" style="background:#d72e43;color:white">50cm以上</span>', '降雪量の単純積算。吹雪区分も概念値です'],
-      overview: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#85898c;color:white">降灰</span><span class="legend-chip" style="background:#f04424;color:white">溶岩</span><span class="legend-chip" style="background:#d94b40;color:white">台風</span><span class="legend-chip" style="background:#2388bd;color:white">豪雨</span>', '各災害のON/OFFと開始遅延を総合制御'],
+      overview: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#85898c;color:white">降灰</span><span class="legend-chip" style="background:#f04424;color:white">溶岩</span><span class="legend-chip" style="background:#d94b40;color:white">台風</span><span class="legend-chip" style="background:#2388bd;color:white">豪雨</span><span class="legend-chip" style="background:#72c8e8;color:#14202a">大雪</span>', '各災害のON/OFFと開始遅延を総合制御'],
       live: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#c56b32;color:white">火山</span><span class="legend-chip" style="background:#df8d2b;color:white">台風</span><span class="legend-chip" style="background:#64748b;color:white">その他</span>', 'リアルタイム情報の分類']
     };
     const legend = legends[mode];
@@ -671,8 +671,8 @@ function bindEvents() {
   elements.modeTyphoon.addEventListener("click", () => { setMode("typhoon"); window.disasterTyphoonApply?.(); });
   elements.modeRainFlood.addEventListener("click", () => { setMode("rainflood"); window.disasterRainFloodApply?.(); });
   elements.modeLandslide.addEventListener("click", () => { setMode("landslide"); window.disasterLandslideApply?.(); });
-  elements.modeStormSurge.addEventListener("click", () => { setMode("stormsurge"); window.disasterStormSurgeApply?.(); });
-  elements.modeSnow.addEventListener("click", () => { setMode("snow"); window.disasterSnowApply?.(); });
+  elements.modeStormSurge.addEventListener("click", () => setMode("stormsurge"));
+  elements.modeSnow.addEventListener("click", () => setMode("snow"));
   elements.modeLive.addEventListener("click", () => setMode("live"));
   window.disasterAppSetMode = setMode;
   ["Earthquake","Tsunami","Volcano","Typhoon","RainFlood","Landslide","StormSurge","Snow"].forEach(kind=>[elements["overview"+kind+"On"],elements["overview"+kind+"Delay"],elements["overview"+kind+"Unit"]].forEach(el=>el?.addEventListener("change",()=>{if(state.mode==="overview"){syncTimelineRange();renderSimulation();}})));
