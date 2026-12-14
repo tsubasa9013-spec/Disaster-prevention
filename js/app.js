@@ -1,5 +1,6 @@
 const { SOURCE_COLORS, WAVE_SPEEDS, formatSimulationTime, intensityLabel } = window.EarthquakeModel;
 const Tsunami = window.TsunamiModel;
+const Tsunami = window.TsunamiModel;
 const { createEarthquakeMap } = window.EarthquakeMap;
 
 const MAX_SOURCES = 8;
@@ -7,6 +8,11 @@ const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
 
 const elements = {
   sourceList: document.getElementById("source-list"),
+  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"),
+  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"),
+  tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
+  tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
+  mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
   modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"),
   earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"),
   tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
@@ -66,7 +72,7 @@ const state = {
   lastFrame: 0,
   lastRender: 0,
   currentMaxIntensity: -1,
-  placingSourceId: null
+  placingSourceId: null, mode: "earthquake", tsunamiPicking: false, tsunamiSource: { lat: 37.75, lon: 142.0 }, tsunamiStats: null
 };
 
 let nextSourceNumber = 2;
@@ -227,6 +233,33 @@ function updateTelemetry() {
 
 function renderSimulation() {
   syncTimelineRange();
+  if (state.mode === "tsunami") {
+    earthquakeMap.updateSources([], null, state.simulationTime, { showP: false, showS: false, showIntensity: false, regionalCount: 3 }, () => {});
+    const independent = elements.tsunamiSourceMode.value === "independent";
+    const source = independent ? { ...state.tsunamiSource } : (selectedSource() || initialSource());
+    const delay = (independent ? 0 : Number(source.delay || 0)) + (Number(elements.tsunamiDelay.value) || 0);
+    const height = independent ? Number(elements.tsunamiHeight.value) : Tsunami.linkedSourceHeight(source);
+    const waterDepth = Number(elements.tsunamiWaterDepth.value) || 4000;
+    const stats = earthquakeMap.updateTsunami(source, state.simulationTime - delay, waterDepth, height);
+    state.tsunamiStats = stats;
+    const level = Tsunami.alertLevel(stats.maxHeight);
+    elements.maxIntensity.textContent = stats.maxHeight > 0 ? stats.maxHeight.toFixed(2) + " m" : "—";
+    elements.maxLabel.textContent = "MAX EST. TSUNAMI";
+    elements.maxCaption.textContent = "表示地点での簡易推定最大波高";
+    elements.alertTitle.textContent = stats.maxHeight > 0 ? level.label : "津波到達前";
+    elements.alertDetail.textContent = stats.nearest ? stats.nearest.name + "付近・推定 " + stats.nearest.height.toFixed(2) + "m（参考値）" : "沿岸表示地点に到達していません";
+    elements.alertCard.classList.toggle("active-red", level.code === "major");
+    elements.alertCard.classList.toggle("active-warning", level.code === "warning" || level.code === "advisory");
+    elements.waveCount.textContent = stats.radiusKm ? stats.radiusKm.toFixed(0) + "km" : "—";
+    elements.waveCount.parentElement.querySelector("span").textContent = "WAVE RADIUS";
+    elements.waveCount.parentElement.querySelector("small").textContent = "簡易計算の波面半径";
+    return;
+  }
+  elements.maxLabel.textContent = "MAX EST. INTENSITY";
+  elements.maxCaption.textContent = "現在の最大震度相当";
+  elements.waveCount.parentElement.querySelector("span").textContent = "WAVEFRONTS";
+  elements.waveCount.parentElement.querySelector("small").textContent = "到達済み波面";
+  earthquakeMap.clearTsunami();
   earthquakeMap.updateSources(
     state.sources,
     state.selectedId,
@@ -331,6 +364,16 @@ function setSimulationTime(seconds) {
 }
 
 function handleMapClick(latlng) {
+  if (state.mode === "tsunami" && state.tsunamiPicking) {
+    state.tsunamiSource = { lat: Number(latlng.lat.toFixed(3)), lon: Number(latlng.lng.toFixed(3)) };
+    elements.tsunamiLat.value = state.tsunamiSource.lat;
+    elements.tsunamiLon.value = state.tsunamiSource.lon;
+    state.tsunamiPicking = false;
+    earthquakeMap.setPlacementMode(false);
+    elements.tsunamiHint.textContent = "波源位置を設定しました。";
+    renderSimulation();
+    return;
+  }
   if (!state.placingSourceId) return;
   const source = state.sources.find((item) => item.id === state.placingSourceId);
   if (!source) return;
@@ -347,6 +390,37 @@ function handleMapClick(latlng) {
 }
 
 function bindEvents() {
+  function setMode(mode) {
+    state.mode = mode;
+    elements.modeEarthquake.classList.toggle("active", mode === "earthquake");
+    elements.modeTsunami.classList.toggle("active", mode === "tsunami");
+    elements.modeEarthquake.setAttribute("aria-pressed", String(mode === "earthquake"));
+    elements.modeTsunami.setAttribute("aria-pressed", String(mode === "tsunami"));
+    elements.earthquakeControls.hidden = mode === "tsunami";
+    elements.tsunamiControls.hidden = mode !== "tsunami";
+    elements.mapHeading.textContent = mode === "tsunami" ? "日本列島 / 津波伝播シミュレーション" : "日本列島 / 地震動シミュレーション";
+    elements.mapSubheading.textContent = mode === "tsunami" ? "JAPAN REGION · TSUNAMI SCENARIO" : "JAPAN REGION · EARTHQUAKE SIMULATION";
+    elements.legendTitle.textContent = mode === "tsunami" ? "沿岸地点の推定波高（参考）" : "各地の推定震度（丸印）";
+    elements.waveLegend.hidden = mode === "tsunami";
+    renderSimulation();
+  }
+  elements.modeEarthquake.addEventListener("click", () => setMode("earthquake"));
+  elements.modeTsunami.addEventListener("click", () => setMode("tsunami"));
+  elements.tsunamiSourceMode.addEventListener("change", () => {
+    const linked = elements.tsunamiSourceMode.value === "linked";
+    elements.tsunamiHint.textContent = linked ? "地震モードで設定した震源を津波波源の参考位置として使用します。追加遅延を設定できます。波高は簡易推定です。" : "単独津波として、波源位置・初期水位・水深・遅延を手動設定します。";
+    renderSimulation();
+  });
+  [elements.tsunamiLat, elements.tsunamiLon, elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiDelay].forEach((el) => el.addEventListener("change", () => {
+    state.tsunamiSource.lat = clamp(Number(elements.tsunamiLat.value) || 37.75, 20, 50);
+    state.tsunamiSource.lon = clamp(Number(elements.tsunamiLon.value) || 142, 120, 155);
+    renderSimulation();
+  }));
+  elements.tsunamiPick.addEventListener("click", () => {
+    state.tsunamiPicking = true;
+    earthquakeMap.setPlacementMode(true);
+    elements.tsunamiHint.textContent = "地図をクリックして津波の波源位置を指定してください。";
+  });
   elements.addSource.addEventListener("click", addSource);
   elements.clearSources.addEventListener("click", resetSources);
   elements.fitJapan.addEventListener("click", earthquakeMap.fitJapan);
