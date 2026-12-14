@@ -1,4 +1,5 @@
 const { SOURCE_COLORS, WAVE_SPEEDS, formatSimulationTime, intensityLabel } = window.EarthquakeModel;
+const Tsunami = window.TsunamiModel;
 const { createEarthquakeMap } = window.EarthquakeMap;
 
 const MAX_SOURCES = 8;
@@ -6,6 +7,11 @@ const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
 
 const elements = {
   sourceList: document.getElementById("source-list"),
+  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"),
+  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"),
+  tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
+  tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
+  mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
   addSource: document.getElementById("add-source"),
   clearSources: document.getElementById("clear-sources"),
   fitJapan: document.getElementById("fit-japan"),
