@@ -15,6 +15,7 @@
   <script defer src="js/app.js"></script>
   <script defer src="js/volcano.js"></script>
   <script defer src="js/typhoon.js"></script>
+  <script defer src="js/stormsurge.js"></script>
   <script defer src="js/rainflood.js"></script>
   <script defer src="js/landslide.js"></script>
   <script defer src="js/realtime.js"></script>
@@ -42,7 +43,7 @@
           <button id="mode-typhoon" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">◉</span><span><strong>台風</strong><small>TYPHOON SCENARIO</small></span><b>READY</b></button>
           <button id="mode-rainflood" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol rainflood-symbol">⋮</span><span><strong>豪雨・洪水</strong><small>HEAVY RAIN / FLOOD</small></span><b>READY</b></button>
           <button id="mode-landslide" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">⛰</span><span><strong>土砂災害</strong><small>LANDSLIDE SCENARIO</small></span><b>READY</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol storm-surge-symbol">∽</span><span><strong>高潮</strong><small>STORM SURGE</small></span><b>PLANNED</b></button>
+          <button id="mode-stormsurge" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol storm-surge-symbol">∽</span><span><strong>高潮</strong><small>STORM SURGE</small></span><b>READY</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">❄</span><span><strong>大雪・暴風雪</strong><small>HEAVY SNOW</small></span><b>PLANNED</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol lightning-symbol">ϟ</span><span><strong>雷・竜巻</strong><small>LIGHTNING / TORNADO</small></span><b>PLANNED</b></button>
         </div>
@@ -112,6 +113,7 @@
               <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-landslide-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-landslide-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
             </div>
           </details>
+          <details class="overview-row"><summary class="overview-card-summary"><span class="overview-card-name"><strong>高潮</strong><small>STORM SURGE</small></span><label class="overview-switch" aria-label="高潮を総合表示"><input id="overview-stormsurge-on" type="checkbox" checked><i></i></label><span class="overview-expand">遅延設定 ▾</span></summary><div class="overview-delay"><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-stormsurge-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-stormsurge-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div></details>
         </div>
         <p class="tsunami-hint" id="overview-summary">有効な災害を同じ時間軸で重ねて表示します。各災害の開始遅延はここで一括調整できます。</p>
       </section>
@@ -188,6 +190,15 @@
         <p class="tsunami-hint" id="typhoon-summary">進路は一定の方向・速度で進む簡易シミュレーションです。中心気圧と風速も設定値を保持し、時間変化する実際の予報モデルではありません。</p>
         <div class="tsunami-alert-key"><span class="warning">赤：暴風域（25m/s以上の想定範囲）</span><span class="forecast">黄：強風域（15m/s以上の想定範囲）</span></div>
         <p class="tsunami-hint"><a href="https://www.jma.go.jp/bosai/map.html?contents=typhoon" target="_blank" rel="noopener">気象庁の台風情報を開く ↗</a></p>
+      </section>
+      <section class="panel stormsurge-panel" id="stormsurge-controls" hidden>
+        <div class="section-label"><span>02</span> 高潮シミュレーション</div><p class="tsunami-hint">高潮は、台風などの強風で海水が海岸へ吹き寄せられ、気圧低下でも海面が上昇する現象です。津波とは別の現象です。</p>
+        <label class="field threshold-field"><span>発生方式</span><select id="stormsurge-source-mode"><option value="linked" selected>台風モードと連動</option><option value="manual">単独・手動設定</option></select></label>
+        <div id="stormsurge-linked-note" class="tsunami-hint">台風モードで設定した台風の位置・中心気圧・最大風速・進路を使用します。先に台風シナリオを計算してください。</div>
+        <div id="stormsurge-manual-fields" hidden><div class="location-picker"><div class="location-readout"><span>仮想台風の中心位置</span><strong id="stormsurge-position">北緯 20.000° / 東経 130.000°</strong></div><button id="stormsurge-pick" class="small-primary location-button" type="button">地図で中心を指定</button></div>
+        <div class="form-grid"><label class="field"><span>中心の北緯</span><input id="stormsurge-lat" type="number" min="0" max="50" step="0.001" value="20"></label><label class="field"><span>中心の東経</span><input id="stormsurge-lon" type="number" min="120" max="180" step="0.001" value="130"></label><label class="field"><span>最大風速</span><div class="input-with-unit"><input id="stormsurge-wind" type="number" min="0" max="100" step="1" value="45"><b>m/s</b></div></label><label class="field"><span>中心気圧</span><div class="input-with-unit"><input id="stormsurge-pressure" type="number" min="850" max="1050" step="1" value="950"><b>hPa</b></div></label><label class="field"><span>風が進む方向</span><select id="stormsurge-direction"><option value="0">北</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180">南</option><option value="225">南西</option><option value="270">西</option><option value="315">北西</option></select></label><label class="field"><span>影響継続時間</span><div class="input-with-unit"><input id="stormsurge-duration" type="number" min="1" max="72" step="1" value="12"><b>時間</b></div></label><label class="field field-wide"><span>影響範囲の目安</span><div class="input-with-unit"><input id="stormsurge-radius" type="number" min="30" max="800" step="10" value="250"><b>km</b></div></label></div></div>
+        <div class="volcano-actions"><button id="stormsurge-run" class="small-primary" type="button">高潮シナリオを計算</button><button id="stormsurge-reset" class="toolbar-button" type="button">表示を消去</button></div><p class="tsunami-hint" id="stormsurge-summary">台風モードと連動するか、手動設定を選んでください。</p>
+        <div class="tsunami-alert-key"><span class="forecast">青：0.5m未満</span><span class="advisory">黄：0.5〜1m</span><span class="warning">橙：1〜2m</span><span class="major">赤：2m以上</span></div><p class="tsunami-hint">※海底地形・湾の形・実測潮位・河川流入・防潮施設は未計算です。沿岸代表地点の概念推定であり、実際の高潮予測・避難判断には使えません。</p>
       </section>
       <section class="panel rainflood-panel" id="rainflood-controls" hidden>
         <div class="section-label"><span>02</span> 豪雨・洪水シナリオ</div>
@@ -274,7 +285,7 @@
 
       <section class="model-note">
         <div class="note-icon">i</div>
-        <p><strong>モデルの注意</strong><br>地震・津波・火山・台風・豪雨洪水・土砂災害は簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
+        <p><strong>モデルの注意</strong><br>地震・津波・火山・台風・高潮・豪雨洪水・土砂災害は簡略モデルによるシナリオ表示です。リアルタイム欄は気象庁の公開発表を取得しますが、緊急速報や公式の避難判断を代替しません。</p>
       </section>
 
     </aside>
