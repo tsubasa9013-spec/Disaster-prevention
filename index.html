@@ -50,14 +50,68 @@
 
       <section class="panel overview-panel" id="overview-controls" hidden>
         <div class="section-label"><span>02</span> 総合シミュレーション設定</div>
-        <p class="tsunami-hint">各災害の設定を個別モードで作成してから、総合で同時表示できます。チェックを外すと、その災害は総合表示から除外されます。</p>
+        <p class="tsunami-hint">災害ごとのカードを開くと開始遅延を調整できます。チェックで表示／非表示を切り替えます。</p>
         <div class="overview-grid">
-          <div class="overview-row"><label class="toggle-row"><span><strong>地震を表示</strong><small>EARTHQUAKE</small></span><input id="overview-earthquake-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-earthquake-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-earthquake-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
-          <div class="overview-row"><label class="toggle-row"><span><strong>津波を表示</strong><small>TSUNAMI</small></span><input id="overview-tsunami-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-tsunami-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-tsunami-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
-          <div class="overview-row"><label class="toggle-row"><span><strong>火山噴火を表示</strong><small>VOLCANO</small></span><input id="overview-volcano-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-volcano-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-volcano-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
-          <div class="overview-row"><label class="toggle-row"><span><strong>台風を表示</strong><small>TYPHOON</small></span><input id="overview-typhoon-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-typhoon-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-typhoon-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
-          <div class="overview-row"><label class="toggle-row"><span><strong>豪雨・洪水を表示</strong><small>HEAVY RAIN / FLOOD</small></span><input id="overview-rainflood-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-rainflood-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-rainflood-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
-          <div class="overview-row"><label class="toggle-row"><span><strong>土砂災害を表示</strong><small>LANDSLIDE</small></span><input id="overview-landslide-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-landslide-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-landslide-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
+          <details class="overview-row">
+            <summary class="overview-card-summary">
+              <span class="overview-card-name"><strong>地震</strong><small>EARTHQUAKE</small></span>
+              <label class="overview-switch" aria-label="地震を総合表示"><input id="overview-earthquake-on" type="checkbox" checked><i></i></label>
+              <span class="overview-expand">遅延設定 ▾</span>
+            </summary>
+            <div class="overview-delay">
+              <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-earthquake-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-earthquake-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
+            </div>
+          </details>
+          <details class="overview-row">
+            <summary class="overview-card-summary">
+              <span class="overview-card-name"><strong>津波</strong><small>TSUNAMI</small></span>
+              <label class="overview-switch" aria-label="津波を総合表示"><input id="overview-tsunami-on" type="checkbox" checked><i></i></label>
+              <span class="overview-expand">遅延設定 ▾</span>
+            </summary>
+            <div class="overview-delay">
+              <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-tsunami-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-tsunami-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
+            </div>
+          </details>
+          <details class="overview-row">
+            <summary class="overview-card-summary">
+              <span class="overview-card-name"><strong>火山噴火</strong><small>VOLCANO</small></span>
+              <label class="overview-switch" aria-label="火山噴火を総合表示"><input id="overview-volcano-on" type="checkbox" checked><i></i></label>
+              <span class="overview-expand">遅延設定 ▾</span>
+            </summary>
+            <div class="overview-delay">
+              <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-volcano-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-volcano-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
+            </div>
+          </details>
+          <details class="overview-row">
+            <summary class="overview-card-summary">
+              <span class="overview-card-name"><strong>台風</strong><small>TYPHOON</small></span>
+              <label class="overview-switch" aria-label="台風を総合表示"><input id="overview-typhoon-on" type="checkbox" checked><i></i></label>
+              <span class="overview-expand">遅延設定 ▾</span>
+            </summary>
+            <div class="overview-delay">
+              <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-typhoon-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-typhoon-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
+            </div>
+          </details>
+          <details class="overview-row">
+            <summary class="overview-card-summary">
+              <span class="overview-card-name"><strong>豪雨・洪水</strong><small>HEAVY RAIN / FLOOD</small></span>
+              <label class="overview-switch" aria-label="豪雨・洪水を総合表示"><input id="overview-rainflood-on" type="checkbox" checked><i></i></label>
+              <span class="overview-expand">遅延設定 ▾</span>
+            </summary>
+            <div class="overview-delay">
+              <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-rainflood-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-rainflood-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
+            </div>
+          </details>
+          <details class="overview-row">
+            <summary class="overview-card-summary">
+              <span class="overview-card-name"><strong>土砂災害</strong><small>LANDSLIDE</small></span>
+              <label class="overview-switch" aria-label="土砂災害を総合表示"><input id="overview-landslide-on" type="checkbox" checked><i></i></label>
+              <span class="overview-expand">遅延設定 ▾</span>
+            </summary>
+            <div class="overview-delay">
+              <label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-landslide-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-landslide-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label>
+            </div>
+          </details>
         </div>
         <p class="tsunami-hint" id="overview-summary">有効な災害を同じ時間軸で重ねて表示します。各災害の開始遅延はここで一括調整できます。</p>
       </section>
@@ -184,6 +238,11 @@
               <option value="3" selected>3地点 / 都道府県</option>
               <option value="4">4地点 / 都道府県</option>
               <option value="5">5地点 / 都道府県</option>
+              <option value="6">6地点 / 都道府県</option>
+              <option value="8">8地点 / 都道府県</option>
+              <option value="10">10地点 / 都道府県</option>
+              <option value="15">15地点 / 都道府県</option>
+              <option value="20">20地点 / 都道府県</option>
             </select>
           </label>
         </div>
