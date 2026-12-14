@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101722">
-  <meta name="description" content="日本全国を対象にした自然災害シミュレーター。現在は地震モードを実装しています。">
-  <title>Disaster Prevention Lab | 地震シミュレーター</title>
+  <meta name="description" content="日本全国を対象にした地震・津波・火山災害シミュレーター。気象庁のリアルタイム情報にも対応。">
+  <title>Disaster Prevention Lab | 総合自然災害シミュレーター</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <link rel="stylesheet" href="css/styles.css">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
@@ -13,12 +13,14 @@
   <script defer src="js/tsunami.js"></script>
   <script defer src="js/map.js"></script>
   <script defer src="js/app.js"></script>
+  <script defer src="js/volcano.js"></script>
+  <script defer src="js/realtime.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="brand-copy">
-      <div class="eyebrow">DISASTER PREVENTION LAB <span class="build-tag">EARTHQUAKE + TSUNAMI / PHASE 02</span></div>
+      <div class="eyebrow">DISASTER PREVENTION LAB <span class="build-tag">EARTHQUAKE + TSUNAMI + VOLCANO / PHASE 03</span></div>
       <h1>総合自然災害シミュレーター</h1>
     </div>
     <div class="topbar-right">
@@ -37,7 +39,8 @@
             <span class="mode-symbol quake-symbol">〰</span><span><strong>地震</strong><small>EARTHQUAKE</small></span><b>ACTIVE</b>
           </button>
           <button id="mode-tsunami" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">≋</span><span><strong>津波</strong><small>TSUNAMI</small></span><b>READY</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol">♨</span><span><strong>火山噴火</strong><small>VOLCANO</small></span><b>PLANNED</b></button>
+          <button id="mode-volcano" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">♨</span><span><strong>火山噴火</strong><small>VOLCANO</small></span><b>READY</b></button>
+          <button id="mode-live" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">●</span><span><strong>リアルタイム</strong><small>JMA LIVE DATA</small></span><b>LIVE</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">◉</span><span><strong>台風</strong><small>TYPHOON</small></span><b>PLANNED</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">☂</span><span><strong>豪雨・洪水</strong><small>FLOOD</small></span><b>PLANNED</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol">⌁</span><span><strong>土砂災害</strong><small>LANDSLIDE</small></span><b>PLANNED</b></button>
@@ -73,12 +76,36 @@
           <label class="field"><span>波源の東経</span><input id="tsunami-lon" type="number" min="120" max="155" step="0.01" value="142.00"></label>
           <label class="field"><span>波源の初期水位（仮定）</span><div class="input-with-unit"><input id="tsunami-height" type="number" min="0.1" max="100" step="0.1" value="2.0"><b>m</b></div></label>
           <label class="field"><span>伝播計算に使う代表水深</span><div class="input-with-unit"><input id="tsunami-water-depth" type="number" min="100" max="8000" step="100" value="4000"><b>m</b></div></label>
-          <label class="field"><span>波高の減衰距離（手動）</span><div class="input-with-unit"><input id="tsunami-attenuation" type="number" min="30" max="5000" step="10" value="650"><b>km</b></div></label>
+          
           <label class="field field-wide"><span>発生遅延</span><div class="input-with-unit"><input id="tsunami-delay" type="number" min="0" max="7200" step="1" value="0"><b>秒後</b></div></label>
         </div>
         <button id="tsunami-pick" class="small-primary location-button" type="button">地図で波源を指定（海上のみ）</button>
-        <p class="tsunami-hint" id="tsunami-mode-hint">地震モードでは選択中の震源を使用します。単独津波の波源は海上のみ指定できます。減衰距離を大きくすると遠方でも波高が残り、小さくすると急速に弱まります。陸地判定は簡略海岸線データに基づきます。</p>
+        <p class="tsunami-hint" id="tsunami-mode-hint">地震モードでは選択中の震源を使用します。単独津波の波源は海上のみ指定できます。波高の減衰は伝播距離・水深・陸地による遮蔽を使って自動推定します。陸地判定は簡略海岸線データに基づきます。</p>
         <div class="tsunami-alert-key"><span class="major">大津波警報：予想高さ3m超（5m・10m・10m超）</span><span class="warning">津波警報：1m超～3m</span><span class="advisory">津波注意報：0.2m以上～1m</span><span class="forecast">津波予報：0.2m未満</span></div><p class="tsunami-hint">沿岸の代表地点ごとに予想波高・警報区分・到達想定を表示します。浸水・建物表示は行いません。</p>
+      </section>
+      <section class="panel volcano-panel" id="volcano-controls" hidden>
+        <div class="section-label"><span>02</span> 火山噴火シナリオ</div>
+        <label class="field threshold-field"><span>火山を選択</span><select id="volcano-select"></select></label>
+        <div class="form-grid">
+          <label class="field"><span>噴火警戒レベル</span><select id="volcano-level"><option value="1">レベル1</option><option value="2">レベル2</option><option value="3" selected>レベル3</option><option value="4">レベル4</option><option value="5">レベル5</option></select></label>
+          <label class="field"><span>噴火タイプ</span><select id="volcano-style"><option value="ash">噴煙・降灰</option><option value="explosive">爆発的噴火</option><option value="effusive">溶岩流出（概念表示）</option></select></label>
+          <label class="field"><span>噴煙高度</span><div class="input-with-unit"><input id="volcano-plume" type="number" min="0.5" max="30" step="0.5" value="5"><b>km</b></div></label>
+          <label class="field"><span>風速</span><div class="input-with-unit"><input id="volcano-wind-speed" type="number" min="0" max="150" step="1" value="20"><b>m/s</b></div></label>
+          <label class="field"><span>風向（吹いてくる方向）</span><select id="volcano-wind-dir"><option value="0">北</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180" selected>南</option><option value="225">南西</option><option value="270">西</option><option value="315">北西</option></select></label>
+          <label class="field"><span>噴火継続時間</span><div class="input-with-unit"><input id="volcano-duration" type="number" min="5" max="1440" step="5" value="60"><b>分</b></div></label>
+        </div>
+        <div class="volcano-actions"><button id="volcano-run" class="small-primary" type="button">噴火シナリオを計算</button><button id="volcano-reset" class="toolbar-button" type="button">表示を消去</button></div>
+        <p class="tsunami-hint" id="volcano-summary">火山を選択して条件を設定してください。噴火警戒レベルは火山ごとに警戒範囲が異なるため、ここではシナリオ条件として扱います。</p>
+        <div class="tsunami-alert-key"><span class="major">爆発的噴火：近傍危険域（概念表示）</span><span class="warning">降灰：風向・風速・噴煙高度からの簡易移流</span><span class="forecast">溶岩流：実際の地形流下計算ではありません</span></div>
+      </section>
+      <section class="panel live-panel" id="live-controls" hidden>
+        <div class="section-heading"><div><div class="section-label"><span>02</span> 気象庁リアルタイム情報</div><h2>地震・津波・火山</h2></div><button id="live-refresh" class="small-primary" type="button">更新</button></div>
+        <div class="live-status" id="live-status"><span class="status-dot"></span> 未取得</div>
+        <div class="live-meta" id="live-updated">最終取得：—</div>
+        <label class="toggle-row"><span><strong>60秒ごとに自動更新</strong><small>AUTO REFRESH</small></span><input id="live-auto" type="checkbox" checked><i></i></label>
+        <div class="live-events" id="live-events" aria-live="polite"><p class="empty-live">「更新」を押すと気象庁の公開フィードを取得します。</p></div>
+        <div class="live-history-heading">この端末で取得した履歴</div><div class="live-history" id="live-history"></div>
+        <p class="tsunami-hint">気象庁の公開XMLフィードを取得します。ブラウザーのCORS制限により、file:// 起動で取得できない場合があります。その場合はローカルHTTPサーバー経由で開いてください。情報は発表データであり、緊急速報の代替ではありません。</p>
       </section>
       <section class="panel display-panel">
         <div class="section-label"><span>03</span> 表示・警戒設定</div>
@@ -158,7 +185,7 @@
       </section>
 
       <footer class="workspace-footer">
-        <span>DATA: GSI MAP TILES</span><span>MODEL: EDUCATIONAL EARTHQUAKE + TSUNAMI APPROXIMATION</span><span>NOT FOR REAL-WORLD EMERGENCY DECISIONS</span>
+        <span>DATA: GSI MAP TILES</span><span>MODEL: EARTHQUAKE + TSUNAMI + VOLCANO / LIVE JMA FEED</span><span>NOT FOR REAL-WORLD EMERGENCY DECISIONS</span>
       </footer>
     </section>
   </main>
