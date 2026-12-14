@@ -11,7 +11,7 @@ const elements = {
   earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"), volcanoControls: document.getElementById("volcano-controls"), liveControls: document.getElementById("live-controls"),
   tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
   tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
-  mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
+  mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), legendScale: document.getElementById("legend-scale"), legendNote: document.getElementById("legend-note"), volcanoDuration: document.getElementById("volcano-duration"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
   addSource: document.getElementById("add-source"),
   clearSources: document.getElementById("clear-sources"),
   fitJapan: document.getElementById("fit-japan"),
@@ -110,7 +110,8 @@ function selectedSource() {
 function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
   const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;
-  return Math.max(600, Math.min(14400, latestDelay + tsunamiDelay + 600));
+  const volcanoDuration = Number(elements.volcanoDuration?.value) || 0;
+  return Math.max(600, Math.min(86400, latestDelay + tsunamiDelay + 600, Math.max(600, volcanoDuration * 60)));
 }
 
 function formatClock(seconds) {
@@ -228,7 +229,17 @@ function updateTelemetry() {
 
 function renderSimulation() {
   syncTimelineRange();
-  if (state.mode === "volcano" || state.mode === "live") return;
+  if (state.mode === "volcano") {
+    if (window.disasterVolcanoScenario) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
+    elements.maxLabel.textContent = "VOLCANO PROGRESS";
+    elements.maxCaption.textContent = "噴火シナリオの経過時間";
+    elements.maxIntensity.textContent = window.disasterVolcanoScenario ? Math.floor(state.simulationTime)+" s" : "—";
+    elements.waveCount.textContent = window.disasterVolcanoScenario ? Math.round(Math.min(100,state.simulationTime/(window.disasterVolcanoScenario.durationMin*60)*100))+"%" : "—";
+    elements.waveCount.parentElement.querySelector("span").textContent = "ERUPTION";
+    elements.waveCount.parentElement.querySelector("small").textContent = "設定時間に対する進行率";
+    return;
+  }
+  if (state.mode === "live") return;
   if (state.mode === "tsunami") {
     earthquakeMap.updateSources([], null, state.simulationTime, { showP: false, showS: false, showIntensity: false, regionalCount: 3 }, () => {});
     const independent = elements.tsunamiSourceMode.value === "independent";
@@ -414,8 +425,17 @@ function bindEvents() {
     elements.liveControls.hidden = mode !== "live";
     elements.mapHeading.textContent = ({earthquake:"日本列島 / 地震動シミュレーション",tsunami:"日本列島 / 津波伝播シミュレーション",volcano:"日本列島 / 火山噴火シミュレーション",live:"日本列島 / 気象庁リアルタイム情報"})[mode];
     elements.mapSubheading.textContent = ({earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
-    elements.legendTitle.textContent = mode === "tsunami" ? "沿岸地点の推定波高（参考）" : mode === "volcano" ? "火山・降灰シナリオ表示" : mode === "live" ? "気象庁発表地点（取得できた場合）" : "各地の推定震度（丸印）";
+    elements.legendTitle.textContent = mode === "tsunami" ? "津波の予想区分（簡易推定）" : mode === "volcano" ? "火山噴火の表示色" : mode === "live" ? "気象庁発表の種類" : "各地の推定震度（丸印）";
     elements.waveLegend.hidden = mode !== "earthquake";
+    const legends = {
+      earthquake: ['<span class="legend-chip intensity-0">0</span><span class="legend-chip intensity-1">1</span><span class="legend-chip intensity-2">2</span><span class="legend-chip intensity-3">3</span><span class="legend-chip intensity-4">4</span><span class="legend-chip intensity-5l">5弱</span><span class="legend-chip intensity-5u">5強</span><span class="legend-chip intensity-6l">6弱</span><span class="legend-chip intensity-6u">6強</span><span class="legend-chip intensity-7">7</span>', '地震シミュレーションの推定震度'],
+      tsunami: ['<span class="legend-chip" style="background:#bfe9f5">予報</span><span class="legend-chip" style="background:#f2dc70">注意</span><span class="legend-chip" style="background:#f39a43">警報</span><span class="legend-chip" style="background:#d83d50;color:white">大津波</span>', '沿岸地点の推定波高に応じた区分'],
+      volcano: ['<span class="legend-chip" style="background:#85898c">降灰</span><span class="legend-chip" style="background:#9a7b68">噴煙</span><span class="legend-chip" style="background:#f04424;color:white">溶岩</span><span class="legend-chip" style="background:#d94a45;color:white">危険域</span>', '時間制御に合わせて表示範囲が伸びます'],
+      live: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#c56b32;color:white">火山</span><span class="legend-chip" style="background:#64748b;color:white">その他</span>', 'リアルタイム情報の分類']
+    };
+    const legend = legends[mode];
+    elements.legendScale.innerHTML = legend[0];
+    elements.legendNote.textContent = legend[1];
     if (mode !== "volcano") earthquakeMap.clearVolcano();
     if (mode !== "live") earthquakeMap.clearLiveEvents();
     if (mode === "volcano" || mode === "live") {
@@ -496,7 +516,7 @@ function bindEvents() {
     });
   });
 
-  [elements.showP, elements.showS, elements.showIntensity, elements.redAlert, elements.alertThreshold, elements.regionalCount].forEach((input) => {
+  [elements.showP, elements.showS, elements.showIntensity, elements.redAlert, elements.alertThreshold, elements.regionalCount, elements.volcanoDuration].filter(Boolean).forEach((input) => {
     input.addEventListener("change", renderSimulation);
   });
 
