@@ -16,6 +16,7 @@
   <script defer src="js/volcano.js"></script>
   <script defer src="js/typhoon.js"></script>
   <script defer src="js/stormsurge.js"></script>
+  <script defer src="js/snow.js"></script>
   <script defer src="js/rainflood.js"></script>
   <script defer src="js/landslide.js"></script>
   <script defer src="js/realtime.js"></script>
@@ -44,7 +45,7 @@
           <button id="mode-rainflood" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol rainflood-symbol">⋮</span><span><strong>豪雨・洪水</strong><small>HEAVY RAIN / FLOOD</small></span><b>READY</b></button>
           <button id="mode-landslide" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">⛰</span><span><strong>土砂災害</strong><small>LANDSLIDE SCENARIO</small></span><b>READY</b></button>
           <button id="mode-stormsurge" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol storm-surge-symbol">∽</span><span><strong>高潮</strong><small>STORM SURGE</small></span><b>READY</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol">❄</span><span><strong>大雪・暴風雪</strong><small>HEAVY SNOW</small></span><b>PLANNED</b></button>
+          <button id="mode-snow" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">❄</span><span><strong>大雪・吹雪</strong><small>HEAVY SNOW / BLIZZARD</small></span><b>READY</b></button>
           <button class="mode-button planned" type="button" disabled><span class="mode-symbol lightning-symbol">ϟ</span><span><strong>雷・竜巻</strong><small>LIGHTNING / TORNADO</small></span><b>PLANNED</b></button>
         </div>
       </section>
@@ -114,6 +115,7 @@
             </div>
           </details>
           <details class="overview-row"><summary class="overview-card-summary"><span class="overview-card-name"><strong>高潮</strong><small>STORM SURGE</small></span><label class="overview-switch" aria-label="高潮を総合表示"><input id="overview-stormsurge-on" type="checkbox" checked><i></i></label><span class="overview-expand">遅延設定 ▾</span></summary><div class="overview-delay"><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-stormsurge-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-stormsurge-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div></details>
+          <details class="overview-row"><summary class="overview-card-summary"><span class="overview-card-name"><strong>大雪・吹雪</strong><small>HEAVY SNOW / BLIZZARD</small></span><label class="overview-switch" aria-label="大雪・吹雪を総合表示"><input id="overview-snow-on" type="checkbox" checked><i></i></label><span class="overview-expand">遅延設定 ▾</span></summary><div class="overview-delay"><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-snow-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-snow-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div></details>
         </div>
         <p class="tsunami-hint" id="overview-summary">有効な災害を同じ時間軸で重ねて表示します。各災害の開始遅延はここで一括調整できます。</p>
       </section>
@@ -199,6 +201,25 @@
         <div class="form-grid"><label class="field"><span>中心の北緯</span><input id="stormsurge-lat" type="number" min="0" max="50" step="0.001" value="20"></label><label class="field"><span>中心の東経</span><input id="stormsurge-lon" type="number" min="120" max="180" step="0.001" value="130"></label><label class="field"><span>最大風速</span><div class="input-with-unit"><input id="stormsurge-wind" type="number" min="0" max="100" step="1" value="45"><b>m/s</b></div></label><label class="field"><span>中心気圧</span><div class="input-with-unit"><input id="stormsurge-pressure" type="number" min="850" max="1050" step="1" value="950"><b>hPa</b></div></label><label class="field"><span>風が進む方向</span><select id="stormsurge-direction"><option value="0">北</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180">南</option><option value="225">南西</option><option value="270">西</option><option value="315">北西</option></select></label><label class="field"><span>影響継続時間</span><div class="input-with-unit"><input id="stormsurge-duration" type="number" min="1" max="72" step="1" value="12"><b>時間</b></div></label><label class="field field-wide"><span>影響範囲の目安</span><div class="input-with-unit"><input id="stormsurge-radius" type="number" min="30" max="800" step="10" value="250"><b>km</b></div></label></div></div>
         <div class="volcano-actions"><button id="stormsurge-run" class="small-primary" type="button">高潮シナリオを計算</button><button id="stormsurge-reset" class="toolbar-button" type="button">表示を消去</button></div><p class="tsunami-hint" id="stormsurge-summary">台風モードと連動するか、手動設定を選んでください。</p>
         <div class="tsunami-alert-key"><span class="forecast">青：0.5m未満</span><span class="advisory">黄：0.5〜1m</span><span class="warning">橙：1〜2m</span><span class="major">赤：2m以上</span></div><p class="tsunami-hint">※海底地形・湾の形・実測潮位・河川流入・防潮施設は未計算です。沿岸代表地点の概念推定であり、実際の高潮予測・避難判断には使えません。</p>
+      </section>
+      <section class="panel snow-panel" id="snow-controls" hidden>
+        <div class="section-label"><span>02</span> 大雪・吹雪シミュレーション</div>
+        <p class="tsunami-hint">降雪量（cm/h）から積雪の増加を概算し、風速・風向を使って吹雪の強まりを表示します。地形や気温による融雪・吹きだまりは簡略化しています。</p>
+        <div class="location-picker"><div class="location-readout"><span>降雪域の中心</span><strong id="snow-position">北緯 43.062° / 東経 141.355°</strong></div><button id="snow-pick" class="small-primary location-button" type="button">地図で中心を指定</button></div>
+        <div class="form-grid">
+          <label class="field"><span>中心の北緯</span><input id="snow-lat" type="number" min="20" max="50" step="0.001" value="43.062"></label>
+          <label class="field"><span>中心の東経</span><input id="snow-lon" type="number" min="120" max="155" step="0.001" value="141.355"></label>
+          <label class="field"><span>降雪量</span><div class="input-with-unit"><input id="snow-rate" type="number" min="0" max="20" step="0.1" value="2"><b>cm/h</b></div></label>
+          <label class="field"><span>継続時間（最大72時間）</span><div class="input-with-unit"><input id="snow-duration" type="number" min="0.1" max="72" step="0.1" value="12"><b>時間</b></div></label>
+          <label class="field"><span>降雪域の半径</span><div class="input-with-unit"><input id="snow-radius" type="number" min="20" max="500" step="10" value="150"><b>km</b></div></label>
+          <label class="field"><span>降雪域の移動速度</span><div class="input-with-unit"><input id="snow-drift" type="number" min="0" max="80" step="1" value="15"><b>km/h</b></div></label>
+          <label class="field"><span>風速</span><div class="input-with-unit"><input id="snow-wind" type="number" min="0" max="40" step="1" value="15"><b>m/s</b></div></label>
+          <label class="field"><span>風向（風が吹いてくる方向）</span><select id="snow-direction"><option value="0">北</option><option value="45">北東</option><option value="90">東</option><option value="135">南東</option><option value="180">南</option><option value="225">南西</option><option value="270">西</option><option value="315" selected>北西</option></select></label>
+        </div>
+        <div class="volcano-actions"><button id="snow-run" class="small-primary" type="button">大雪・吹雪シナリオを計算</button><button id="snow-reset" class="toolbar-button" type="button">表示を消去</button></div>
+        <p class="tsunami-hint" id="snow-summary">条件を設定して計算してください。時間制御で積雪量と吹雪の状態を再生します。</p>
+        <div class="tsunami-alert-key"><span class="forecast">青：降雪域・積雪 1cm以上</span><span class="advisory">黄：積雪 10cm以上</span><span class="warning">橙：積雪 30cm以上</span><span class="major">赤：積雪 50cm以上</span></div>
+        <p class="tsunami-hint">※積雪は降雪量を単純積算した概念値です。気温・標高・地形・雪質・除雪・融雪・実際の吹きだまりは未計算です。気象庁の警報・注意報や自治体情報の代用にはなりません。</p>
       </section>
       <section class="panel rainflood-panel" id="rainflood-controls" hidden>
         <div class="section-label"><span>02</span> 豪雨・洪水シナリオ</div>
