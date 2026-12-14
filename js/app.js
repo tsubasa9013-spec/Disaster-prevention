@@ -510,6 +510,12 @@ async function handleMapClick(latlng) {
 function bindEvents() {
   function setMode(mode) {
     state.mode = mode;
+    // A typhoon covers hundreds or thousands of kilometres over many hours.
+    // Start this mode at one simulated hour per real second so movement is visible.
+    if (mode === "typhoon" && state.speed < 60) {
+      state.speed = 3600;
+      elements.speed.value = "3600";
+    }
     elements.modeOverview.classList.toggle("active",mode==="overview");
     elements.modeOverview.setAttribute("aria-pressed",String(mode==="overview"));
     elements.modeEarthquake.classList.toggle("active", mode === "earthquake");
