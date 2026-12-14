@@ -486,7 +486,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       const br=Number(scenario.windDirection)*Math.PI/180,windFactor=Math.max(.2,Number(scenario.windSpeed)||0),durationHours=Math.max(.1,Number(scenario.durationMin)||1)/60;
       prefectures.forEach(([prefName,baseLat,baseLon])=>{
         const spread=prefectureSpread[prefName]||1;
-        pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+        (pointLayouts[Math.max(1,Math.min(5,Number(document.getElementById("regional-count")?.value)||3))]||pointLayouts[3]).forEach(([latOffset,lonOffset],pointIndex)=>{
           const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,dx=(lon-scenario.lon)*111*Math.cos(scenario.lat*Math.PI/180),dy=(lat-scenario.lat)*111;
           const downwind=dx*Math.sin(br)+dy*Math.cos(br),crosswind=Math.abs(dx*Math.cos(br)-dy*Math.sin(br));
           const reach=Math.min(1800,windFactor*durationHours*.22+scenario.plumeKm*35);
@@ -530,7 +530,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     typhoonLayers.push(gale,storm);
     prefectures.forEach(([prefName,baseLat,baseLon])=>{
       const spread=prefectureSpread[prefName]||1;
-      pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+      (pointLayouts[Math.max(1,Math.min(5,Number(document.getElementById("regional-count")?.value)||3))]||pointLayouts[3]).forEach(([latOffset,lonOffset],pointIndex)=>{
         const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,distance=pointDistanceKm(lat,lon,center.lat,center.lon);
         if(distance>Math.max(40,scenario.galeRadiusKm*1.5))return;
         const localWind=scenario.windSpeedMs*Math.exp(-distance/Math.max(20,scenario.galeRadiusKm*.48));
@@ -595,7 +595,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     // Nationwide reference points: local hourly rainfall and accumulated rainfall are separate values.
     prefectures.forEach(([prefName,baseLat,baseLon])=>{
       const spread=prefectureSpread[prefName]||1;
-      pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+      (pointLayouts[Math.max(1,Math.min(5,Number(document.getElementById("regional-count")?.value)||3))]||pointLayouts[3]).forEach(([latOffset,lonOffset],pointIndex)=>{
         const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,distance=pointDistanceKm(lat,lon,center[0],center[1]);
         const localRate=rain*Math.exp(-.5*(distance/Math.max(1,scenario.rainRadiusKm*.58))**2);
         if(localRate<1)return;
@@ -619,7 +619,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     const hours=Math.max(0,Math.min(scenario.durationHours*3600,Number(elapsedSeconds)||0))/3600,rate=Math.max(0,Number(scenario.rainRateMmH)||0),radius=Math.max(5,Number(scenario.radiusKm)||80),sensitivity=Math.max(.5,Number(scenario.sensitivity)||1),center=[scenario.lat,scenario.lon];
     landslideLayers.push(L.circle(center,{radius:radius*1000,color:"#c77a35",weight:2,dashArray:"6 5",fillColor:"#e8a34a",fillOpacity:.10,interactive:false}).addTo(map));
     let maxRisk=0,affectedCount=0,maxRainMmH=0,maxAccumulatedMm=0;
-    prefectures.forEach(([prefName,baseLat,baseLon])=>{const spread=prefectureSpread[prefName]||1;pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+    prefectures.forEach(([prefName,baseLat,baseLon])=>{const spread=prefectureSpread[prefName]||1;(pointLayouts[Math.max(1,Math.min(5,Number(document.getElementById("regional-count")?.value)||3))]||pointLayouts[3]).forEach(([latOffset,lonOffset],pointIndex)=>{
       const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,d=pointDistanceKm(lat,lon,center[0],center[1]),localRate=rate*Math.exp(-.5*(d/Math.max(1,radius*.58))**2),accumulated=localRate*hours;
       const score=(localRate/20)*Math.sqrt(Math.max(0,accumulated)/100)*sensitivity,risk=score<.45?0:score<.9?1:score<1.5?2:score<2.3?3:score<3.4?4:5;
       maxRisk=Math.max(maxRisk,risk);if(risk){affectedCount++;maxRainMmH=Math.max(maxRainMmH,localRate);maxAccumulatedMm=Math.max(maxAccumulatedMm,accumulated);const marker=regionalBadge(lat,lon,"土砂"+risk,risk,prefName+"・地点"+(pointIndex+1)+"："+["","注意","警戒","警戒","危険","非常に高い"][risk]+"相当 / 推定 "+localRate.toFixed(1)+" mm/h / 累積 "+accumulated.toFixed(0)+" mm").addTo(map);landslideLayers.push(marker);}
