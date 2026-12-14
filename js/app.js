@@ -367,8 +367,12 @@ function animationLoop(timestamp) {
   requestAnimationFrame(animationLoop);
 }
 
-function start() {
+function start(attempt = 0) {
   if (!window.L) {
+    if (attempt < 40) {
+      window.setTimeout(() => start(attempt + 1), 100);
+      return;
+    }
     document.getElementById("map").innerHTML =
       '<div class="map-error">地図ライブラリを読み込めませんでした。インターネット接続を確認して再読み込みしてください。</div>';
     return;
