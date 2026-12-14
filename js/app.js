@@ -20,6 +20,7 @@ const elements = {
   showS: document.getElementById("show-s"),
   showIntensity: document.getElementById("show-intensity"),
   redAlert: document.getElementById("red-alert"),
+  soundEnabled: document.getElementById("sound-enabled"),
   alertThreshold: document.getElementById("alert-threshold"),
   playPause: document.getElementById("play-pause"),
   playIcon: document.getElementById("play-icon"),
@@ -63,6 +64,33 @@ const state = {
 
 let nextSourceNumber = 2;
 let earthquakeMap;
+let audioContext = null;
+let alertSoundPlayed = false;
+
+function playAlertSound() {
+  if (!elements.soundEnabled?.checked) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  if (!audioContext) audioContext = new AudioContextClass();
+  if (audioContext.state === "suspended") audioContext.resume();
+  const now = audioContext.currentTime;
+  // Original synthesized warning motif; it is not an official J-Alert recording.
+  [880, 660, 880].forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const start = now + index * 0.24;
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.13, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.2);
+  });
+}
+
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
@@ -143,6 +171,7 @@ function renderSourceList() {
 
 function setPlaying(playing) {
   state.playing = playing;
+  if (playing && elements.soundEnabled?.checked && audioContext?.state === "suspended") audioContext.resume();
   state.lastFrame = 0;
   elements.playIcon.textContent = playing ? "Ⅱ" : "▶";
   elements.playText.textContent = playing ? "一時停止" : "再生";
@@ -152,6 +181,8 @@ function setPlaying(playing) {
 function updateAlert() {
   const threshold = Number(elements.alertThreshold.value) || 4.5;
   const active = state.currentMaxIntensity >= threshold;
+  if (active && !alertSoundPlayed && state.simulationTime > 0) { playAlertSound(); alertSoundPlayed = true; }
+  if (!active) alertSoundPlayed = false;
   const red = elements.redAlert.checked && active;
   elements.alertCard.classList.toggle("active-red", red);
   elements.alertCard.classList.toggle("active-warning", active && !red);
@@ -343,9 +374,17 @@ function bindEvents() {
     input.addEventListener("change", renderSimulation);
   });
 
-  elements.playPause.addEventListener("click", () => setPlaying(!state.playing));
+  elements.playPause.addEventListener("click", () => {
+    if (!state.playing && elements.soundEnabled.checked) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass && !audioContext) audioContext = new AudioContextClass();
+      if (audioContext?.state === "suspended") audioContext.resume();
+    }
+    setPlaying(!state.playing);
+  });
   elements.resetTime.addEventListener("click", () => {
     setPlaying(false);
+    alertSoundPlayed = false;
     setSimulationTime(0);
   });
   elements.stepForward.addEventListener("click", () => {
