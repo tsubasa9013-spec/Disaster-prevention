@@ -34,6 +34,7 @@
         link:e.querySelector("link[rel='alternate']")?.getAttribute("href")||e.querySelector("link")?.getAttribute("href")||""
       }));
       const enriched=await Promise.all(entries.slice(0,10).map(async e=>{
+        e.kind=classify(e.title);
         if(!e.link)return e;
         try{
           const detail=await fetch(e.link,{cache:"no-store"});
