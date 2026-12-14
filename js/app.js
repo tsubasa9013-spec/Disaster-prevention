@@ -298,7 +298,8 @@ function renderSimulation() {
     return;
   }
   if (state.mode === "volcano") {
-    if (window.disasterVolcanoScenario) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
+    if (window.disasterVolcanoScenario && state.simulationTime <= window.disasterVolcanoScenario.durationMin*60) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
+    else earthquakeMap.clearVolcano();
     elements.maxLabel.textContent = "VOLCANO PROGRESS";
     elements.maxCaption.textContent = "噴火シナリオの経過時間";
     elements.maxIntensity.textContent = window.disasterVolcanoScenario ? formatDisplayTime(state.simulationTime) : "—";
@@ -309,7 +310,8 @@ function renderSimulation() {
   }
   if (state.mode === "typhoon") {
     const scenario=window.disasterTyphoonScenario;
-    if(scenario)earthquakeMap.updateTyphoon(scenario,state.simulationTime);
+    if(scenario && state.simulationTime < scenario.durationHours*3600)earthquakeMap.updateTyphoon(scenario,state.simulationTime);
+    else earthquakeMap.clearTyphoon();
     elements.maxLabel.textContent="MAX WIND SPEED";
     elements.maxCaption.textContent="設定した最大風速（一定値）";
     elements.maxIntensity.textContent=scenario?scenario.windSpeedMs.toFixed(1)+" m/s":"—";
@@ -681,6 +683,7 @@ function animationLoop(timestamp) {
       if (state.simulationTime >= timelineEndSeconds()) {
         state.simulationTime = timelineEndSeconds();
         setPlaying(false);
+        renderSimulation();
       }
     }
     state.lastFrame = timestamp;
