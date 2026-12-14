@@ -134,21 +134,26 @@ const IntensityCanvasLayer = L.Layer.extend({
   intensityLayer.addTo(map);
   const markerLayers = new Map();
   const waveLayers = new Map();
-  const regionalPoints = [
-    ["札幌",43.0618,141.3545],["青森",40.8246,140.7400],["盛岡",39.7036,141.1527],
-    ["仙台",38.2682,140.8694],["秋田",39.7186,140.1024],["山形",38.2404,140.3633],
-    ["福島",37.7503,140.4676],["水戸",36.3659,140.4714],["宇都宮",36.5658,139.8836],
-    ["前橋",36.3895,139.0634],["さいたま",35.8617,139.6455],["東京",35.6762,139.6503],
-    ["千葉",35.6073,140.1063],["横浜",35.4437,139.6380],["新潟",37.9161,139.0364],
-    ["富山",36.6953,137.2113],["金沢",36.5613,136.6562],["福井",36.0652,136.2216],
-    ["甲府",35.6642,138.5684],["長野",36.6513,138.1810],["岐阜",35.4233,136.7607],
-    ["静岡",34.9756,138.3828],["名古屋",35.1815,136.9066],["京都",35.0116,135.7681],
-    ["大阪",34.6937,135.5023],["神戸",34.6901,135.1955],["鳥取",35.5011,134.2351],
-    ["広島",34.3853,132.4553],["高松",34.3428,134.0466],["松山",33.8416,132.7657],
-    ["高知",33.5597,133.5311],["福岡",33.5902,130.4017],["佐賀",33.2494,130.2988],
-    ["長崎",32.7503,129.8777],["熊本",32.8031,130.7079],["大分",33.2382,131.6126],
-    ["宮崎",31.9077,131.4202],["鹿児島",31.5966,130.5571],["那覇",26.2124,127.6809]
+  // Prefecture reference centers. Multiple display points are placed around each center.
+  const prefectures = [
+    ["北海道",43.0618,141.3545],["青森県",40.8246,140.7400],["岩手県",39.7036,141.1527],
+    ["宮城県",38.2682,140.8694],["秋田県",39.7186,140.1024],["山形県",38.2404,140.3633],
+    ["福島県",37.7503,140.4676],["茨城県",36.3659,140.4714],["栃木県",36.5658,139.8836],
+    ["群馬県",36.3895,139.0634],["埼玉県",35.8617,139.6455],["東京都",35.6762,139.6503],
+    ["千葉県",35.6073,140.1063],["神奈川県",35.4437,139.6380],["新潟県",37.9161,139.0364],
+    ["富山県",36.6953,137.2113],["石川県",36.5613,136.6562],["福井県",36.0652,136.2216],
+    ["山梨県",35.6642,138.5684],["長野県",36.6513,138.1810],["岐阜県",35.4233,136.7607],
+    ["静岡県",34.9756,138.3828],["愛知県",35.1815,136.9066],["三重県",34.7303,136.5086],
+    ["滋賀県",35.0045,135.8686],["京都府",35.0116,135.7681],["大阪府",34.6937,135.5023],
+    ["兵庫県",34.6901,135.1955],["奈良県",34.6851,135.8048],["和歌山県",34.2260,135.1675],
+    ["鳥取県",35.5011,134.2351],["島根県",35.4723,133.0505],["岡山県",34.6618,133.9344],
+    ["広島県",34.3853,132.4553],["山口県",34.1861,131.4705],["徳島県",34.0658,134.5593],
+    ["香川県",34.3428,134.0466],["愛媛県",33.8416,132.7657],["高知県",33.5597,133.5311],
+    ["福岡県",33.5902,130.4017],["佐賀県",33.2494,130.2988],["長崎県",32.7503,129.8777],
+    ["熊本県",32.8031,130.7079],["大分県",33.2382,131.6126],["宮崎県",31.9077,131.4202],
+    ["鹿児島県",31.5966,130.5571],["沖縄県",26.2124,127.6809]
   ];
+  const pointOffsets = [[0,0],[0.18,0.18],[0.18,-0.18],[-0.18,0.18],[-0.18,-0.18]];
   const regionalMarkers = new Map();
 
   function updateSources(sources, selectedId, simulationTime, displayOptions, onStats) {
@@ -232,28 +237,40 @@ const IntensityCanvasLayer = L.Layer.extend({
     });
 
     if (displayOptions.showIntensity) {
-      regionalPoints.forEach(([name, lat, lon]) => {
-        const value = currentIntensityAt(sources, lat, lon, simulationTime);
-        const index = intensityIndex(value);
-        let marker = regionalMarkers.get(name);
-        if (index < 0) {
-          if (marker && map.hasLayer(marker)) map.removeLayer(marker);
-          return;
-        }
-        const label = INTENSITY_LABELS[index];
-        const icon = L.divIcon({
-          className: "regional-intensity-icon",
-          html: '<span class="intensity-bubble intensity-' + index + '">' + label + '</span>',
-          iconSize: [34, 34], iconAnchor: [17, 17]
+      const pointCount = Math.max(1, Math.min(5, Number(displayOptions.regionalCount) || 3));
+      const activeKeys = new Set();
+      prefectures.forEach(([prefecture, baseLat, baseLon]) => {
+        pointOffsets.slice(0, pointCount).forEach(([latOffset, lonOffset], pointIndex) => {
+          const key = prefecture + "-" + pointIndex;
+          activeKeys.add(key);
+          const lat = baseLat + latOffset;
+          const lon = baseLon + lonOffset;
+          const value = currentIntensityAt(sources, lat, lon, simulationTime);
+          const index = intensityIndex(value);
+          let marker = regionalMarkers.get(key);
+          if (index < 0) {
+            if (marker && map.hasLayer(marker)) map.removeLayer(marker);
+            return;
+          }
+          const label = INTENSITY_LABELS[index];
+          const icon = L.divIcon({
+            className: "regional-intensity-icon",
+            html: '<span class="intensity-bubble intensity-' + index + '">' + label + '</span>',
+            iconSize: [28, 28], iconAnchor: [14, 14]
+          });
+          if (!marker) {
+            marker = L.marker([lat, lon], { icon, interactive: false, keyboard: false, zIndexOffset: 650 });
+            regionalMarkers.set(key, marker);
+          } else {
+            marker.setLatLng([lat, lon]);
+            marker.setIcon(icon);
+          }
+          marker.bindTooltip(prefecture + "・地点" + (pointIndex + 1) + "：震度" + label + "相当（推定）", { direction: "top", offset: [0, -10] });
+          if (!map.hasLayer(marker)) marker.addTo(map);
         });
-        if (!marker) {
-          marker = L.marker([lat, lon], { icon, interactive: false, keyboard: false, zIndexOffset: 650 });
-          regionalMarkers.set(name, marker);
-        } else {
-          marker.setIcon(icon);
-        }
-        marker.bindTooltip(name + "：震度" + label + "相当（推定）", { direction: "top", offset: [0, -12] });
-        if (!map.hasLayer(marker)) marker.addTo(map);
+      });
+      regionalMarkers.forEach((marker, key) => {
+        if (!activeKeys.has(key) && map.hasLayer(marker)) map.removeLayer(marker);
       });
     } else {
       regionalMarkers.forEach((marker) => { if (map.hasLayer(marker)) map.removeLayer(marker); });
