@@ -14,10 +14,11 @@
     summary.dataset.started="1";
     const v=volcanoes[Number(select.value)]||volcanoes[0], l=Number(level.value), p=Math.max(.5,Math.min(30,Number(plume.value)||5)), w=Math.max(0,Math.min(150,Number(wind.value)||0)), d=Math.max(5,Math.min(1440,Number(duration.value)||60)), dir=Number(direction.value);
     const radius=[0,2,3,5,8,12][l];
-    window.disasterAppMap.updateVolcano({name:v[0],lat:v[1],lon:v[2],level:l,plumeKm:p,windSpeed:w,windDirection:dir,durationMin:d,style:style.value,radiusKm:radius});
+    window.disasterVolcanoScenario={name:v[0],lat:v[1],lon:v[2],level:l,plumeKm:p,windSpeed:w,windDirection:dir,durationMin:d,style:style.value,radiusKm:radius};
+    window.disasterAppMap.updateVolcano(window.disasterVolcanoScenario,window.disasterAppState?.simulationTime||0);
     const directionNames=["北","北東","東","南東","南","南西","西","北西"];
     const styleName=style.value==="explosive"?"爆発的噴火":style.value==="effusive"?"溶岩流出（概念）":"噴煙・降灰";
-    summary.textContent=v[0]+" / "+styleName+" / 警戒レベル"+l+" / 噴煙高度"+p+"km。風は"+directionNames[(dir/45)%8]+"から吹き、風下方向へ降灰域を概念表示しています。危険円は火山別ハザードマップではありません。";
+    summary.textContent=v[0]+" / "+styleName+" / 警戒レベル"+l+" / 噴煙高度"+p+"km。灰は"+directionNames[(dir/45)%8]+"方向へ流れる設定です。危険円は火山別ハザードマップではありません。";
     const heading=document.getElementById("telemetry-max"); if(heading) heading.textContent=p.toFixed(1)+" km";
     const label=document.getElementById("telemetry-max-label"); if(label) label.textContent="PLUME HEIGHT";
     const caption=document.getElementById("telemetry-max-caption"); if(caption) caption.textContent="設定した噴煙高度";
@@ -27,7 +28,7 @@
     if(window.disasterAppSetMode) window.disasterAppSetMode("volcano");
   }
   $("volcano-run").addEventListener("click",run);
-  $("volcano-reset").addEventListener("click",()=>{window.disasterAppMap.clearVolcano();summary.textContent="火山シナリオ表示を消去しました。";});
+  $("volcano-reset").addEventListener("click",()=>{window.disasterAppMap.clearVolcano();window.disasterVolcanoScenario=null;summary.textContent="火山シナリオ表示を消去しました。";});
   [select,level,style,plume,wind,direction,duration].forEach(el=>el.addEventListener("change",()=>{if(window.disasterAppState?.mode==="volcano")run();}));
   $("mode-volcano").addEventListener("click",()=>{window.disasterAppSetMode?.("volcano");run();});
 })();
