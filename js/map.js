@@ -493,7 +493,15 @@ const IntensityCanvasLayer = L.Layer.extend({
     const marker=L.circleMarker([center.lat,center.lon],{radius:9,color:"#fff",weight:2,fillColor:"#e35b3f",fillOpacity:1}).addTo(map);
     marker.bindPopup("<strong>台風シナリオ中心</strong><br>中心気圧："+scenario.pressureHpa+" hPa<br>最大風速："+scenario.windSpeedMs.toFixed(1)+" m/s<br>経過："+Math.floor(elapsed/3600)+"時間");
     marker.bindTooltip("台風中心 / "+scenario.pressureHpa+" hPa");typhoonLayers.push(marker);
-    if(!scenario._fitted){const bounds=L.latLngBounds(track).extend([center.lat,center.lon]);map.fitBounds(bounds.pad(.25),{maxZoom:7});scenario._fitted=true;}
+    if(!scenario._fitted){
+      const radius=Math.max(40,scenario.galeRadiusKm||0);
+      const latPad=radius/111;
+      const lonPad=radius/(111*Math.max(.15,Math.cos(center.lat*Math.PI/180)));
+      const bounds=L.latLngBounds([center.lat-latPad,center.lon-lonPad],[center.lat+latPad,center.lon+lonPad]);
+      track.forEach(point=>bounds.extend(point));
+      map.fitBounds(bounds.pad(.18),{maxZoom:7});
+      scenario._fitted=true;
+    }
   }
   function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
   function updateLiveEvents(events) {
