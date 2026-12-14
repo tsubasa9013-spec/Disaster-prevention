@@ -1,0 +1,386 @@
+import {
+  SOURCE_COLORS,
+  WAVE_SPEEDS,
+  formatSimulationTime,
+  intensityLabel
+} from "./earthquake.js";
+import { createEarthquakeMap } from "./map.js";
+
+const MAX_SOURCES = 8;
+const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
+
+const elements = {
+  sourceList: document.getElementById("source-list"),
+  addSource: document.getElementById("add-source"),
+  clearSources: document.getElementById("clear-sources"),
+  fitJapan: document.getElementById("fit-japan"),
+  lat: document.getElementById("source-lat"),
+  lon: document.getElementById("source-lon"),
+  mag: document.getElementById("source-mag"),
+  depth: document.getElementById("source-depth"),
+  delay: document.getElementById("source-delay"),
+  showP: document.getElementById("show-p"),
+  showS: document.getElementById("show-s"),
+  showIntensity: document.getElementById("show-intensity"),
+  redAlert: document.getElementById("red-alert"),
+  alertThreshold: document.getElementById("alert-threshold"),
+  playPause: document.getElementById("play-pause"),
+  playIcon: document.getElementById("play-icon"),
+  playText: document.getElementById("play-text"),
+  resetTime: document.getElementById("reset-time"),
+  stepForward: document.getElementById("step-forward"),
+  speed: document.getElementById("speed-select"),
+  timeline: document.getElementById("timeline"),
+  timelineCurrent: document.getElementById("timeline-current"),
+  timelineEnd: document.getElementById("timeline-end"),
+  simulationState: document.getElementById("simulation-state"),
+  time: document.getElementById("telemetry-time"),
+  sourceCount: document.getElementById("telemetry-sources"),
+  maxIntensity: document.getElementById("telemetry-max"),
+  waveCount: document.getElementById("telemetry-waves"),
+  alertCard: document.getElementById("alert-card"),
+  alertTitle: document.getElementById("alert-title"),
+  alertDetail: document.getElementById("alert-detail")
+};
+
+const initialSource = () => ({
+  id: "source-1",
+  lat: 37.75,
+  lon: 142.0,
+  mag: 7.0,
+  depth: 30,
+  delay: 0
+});
+
+const state = {
+  sources: [initialSource()],
+  selectedId: "source-1",
+  simulationTime: 0,
+  playing: false,
+  speed: 1,
+  lastFrame: 0,
+  lastRender: 0,
+  currentMaxIntensity: -1
+};
+
+let nextSourceNumber = 2;
+let earthquakeMap;
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function selectedSource() {
+  return state.sources.find((source) => source.id === state.selectedId) || state.sources[0];
+}
+
+function timelineEndSeconds() {
+  const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
+  return Math.max(600, Math.min(14400, latestDelay + 600));
+}
+
+function formatClock(seconds) {
+  const safe = Math.max(0, Number(seconds) || 0);
+  const minutes = Math.floor(safe / 60);
+  const remainder = Math.floor(safe % 60);
+  return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+}
+
+function syncTimelineRange() {
+  const end = timelineEndSeconds();
+  elements.timeline.max = String(end);
+  elements.timelineEnd.textContent = formatClock(end);
+  if (state.simulationTime > end) state.simulationTime = end;
+  elements.timeline.value = String(state.simulationTime);
+}
+
+function syncSourceForm() {
+  const source = selectedSource();
+  if (!source) return;
+  elements.lat.value = source.lat.toFixed(3);
+  elements.lon.value = source.lon.toFixed(3);
+  elements.mag.value = source.mag.toFixed(1);
+  elements.depth.value = String(source.depth);
+  elements.delay.value = String(source.delay);
+}
+
+function renderSourceList() {
+  elements.sourceList.replaceChildren();
+  state.sources.forEach((source, index) => {
+    const item = document.createElement("div");
+    item.className = "source-item" + (source.id === state.selectedId ? " selected" : "");
+    item.dataset.sourceId = source.id;
+    item.tabIndex = 0;
+    item.setAttribute("role", "button");
+    item.setAttribute("aria-pressed", source.id === state.selectedId ? "true" : "false");
+
+    const dot = document.createElement("span");
+    dot.className = "source-dot";
+    dot.style.color = SOURCE_COLORS[index % SOURCE_COLORS.length];
+    dot.style.background = SOURCE_COLORS[index % SOURCE_COLORS.length];
+
+    const copy = document.createElement("span");
+    copy.className = "source-copy";
+    const title = document.createElement("strong");
+    title.textContent = "震源 " + (index + 1) + (source.id === state.selectedId ? " · 選択中" : "");
+    const detail = document.createElement("small");
+    detail.textContent = "M" + Number(source.mag).toFixed(1)
+      + " / 深さ " + source.depth + "km / +" + source.delay + "s";
+    copy.append(title, detail);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-source";
+    remove.dataset.removeSource = source.id;
+    remove.textContent = "×";
+    remove.title = "この震源を削除";
+    remove.setAttribute("aria-label", "震源 " + (index + 1) + " を削除");
+
+    item.append(dot, copy, remove);
+    elements.sourceList.append(item);
+  });
+  elements.addSource.disabled = state.sources.length >= MAX_SOURCES;
+  elements.addSource.title = state.sources.length >= MAX_SOURCES ? "震源は最大8個です" : "震源を追加";
+  elements.sourceCount.textContent = String(state.sources.length).padStart(2, "0");
+}
+
+function setPlaying(playing) {
+  state.playing = playing;
+  state.lastFrame = 0;
+  elements.playIcon.textContent = playing ? "Ⅱ" : "▶";
+  elements.playText.textContent = playing ? "一時停止" : "再生";
+  elements.simulationState.textContent = playing ? "RUNNING · " + state.speed + "×" : "PAUSED · READY";
+}
+
+function updateAlert() {
+  const threshold = Number(elements.alertThreshold.value) || 4.5;
+  const active = state.currentMaxIntensity >= threshold;
+  const red = elements.redAlert.checked && active;
+  elements.alertCard.classList.toggle("active-red", red);
+  elements.alertCard.classList.toggle("active-warning", active && !red);
+
+  if (active) {
+    elements.alertTitle.textContent = "強い揺れの推定";
+    elements.alertDetail.textContent = "表示範囲内の最大 " + state.currentMaxIntensity.toFixed(1)
+      + "（震度" + intensityLabel(state.currentMaxIntensity) + "相当）";
+  } else if (state.simulationTime <= 0) {
+    elements.alertTitle.textContent = "警戒情報なし";
+    elements.alertDetail.textContent = "シミュレーション待機中";
+  } else {
+    elements.alertTitle.textContent = "しきい値未満";
+    elements.alertDetail.textContent = "現在の表示範囲に強い揺れの推定なし";
+  }
+}
+
+function updateTelemetry() {
+  elements.time.textContent = formatSimulationTime(state.simulationTime);
+  elements.timelineCurrent.textContent = formatSimulationTime(state.simulationTime);
+  elements.timeline.value = String(state.simulationTime);
+  elements.maxIntensity.textContent = state.currentMaxIntensity >= 0.5
+    ? state.currentMaxIntensity.toFixed(1) + " / " + intensityLabel(state.currentMaxIntensity)
+    : "—";
+
+  let wavefrontCount = 0;
+  for (const source of state.sources) {
+    const age = state.simulationTime - source.delay;
+    if (age > source.depth / WAVE_SPEEDS.p) wavefrontCount += 1;
+    if (age > source.depth / WAVE_SPEEDS.s) wavefrontCount += 1;
+  }
+  elements.waveCount.textContent = String(wavefrontCount).padStart(2, "0");
+  updateAlert();
+}
+
+function renderSimulation() {
+  syncTimelineRange();
+  earthquakeMap.updateSources(
+    state.sources,
+    state.selectedId,
+    state.simulationTime,
+    {
+      showP: elements.showP.checked,
+      showS: elements.showS.checked,
+      showIntensity: elements.showIntensity.checked
+    },
+    (maxIntensity) => {
+      state.currentMaxIntensity = maxIntensity;
+      updateTelemetry();
+    }
+  );
+  updateTelemetry();
+}
+
+function selectSource(id) {
+  if (!state.sources.some((source) => source.id === id)) return;
+  state.selectedId = id;
+  syncSourceForm();
+  renderSourceList();
+  renderSimulation();
+}
+
+function updateSelectedSourceFromForm() {
+  const source = selectedSource();
+  if (!source) return;
+  const fields = [
+    ["lat", elements.lat, -90, 90, 3],
+    ["lon", elements.lon, -180, 180, 3],
+    ["mag", elements.mag, 1, 9.9, 1],
+    ["depth", elements.depth, 0, 700, 0],
+    ["delay", elements.delay, 0, 7200, 0]
+  ];
+  for (const [key, input, min, max, precision] of fields) {
+    const raw = input.value.trim();
+    if (raw === "") continue;
+    const value = Number(raw);
+    if (!Number.isFinite(value)) continue;
+    const bounded = clamp(value, min, max);
+    source[key] = precision === 0 ? Math.round(bounded) : Number(bounded.toFixed(precision));
+  }
+  renderSourceList();
+  syncTimelineRange();
+  renderSimulation();
+}
+
+function addSource() {
+  if (state.sources.length >= MAX_SOURCES) return;
+  const id = "source-" + nextSourceNumber;
+  nextSourceNumber += 1;
+  const newSource = {
+    id,
+    lat: 35.8,
+    lon: 138.2,
+    mag: 6.0,
+    depth: 20,
+    delay: 30
+  };
+  state.sources.push(newSource);
+  selectSource(id);
+}
+
+function removeSource(id) {
+  if (state.sources.length <= 1) return;
+  state.sources = state.sources.filter((source) => source.id !== id);
+  if (state.selectedId === id) state.selectedId = state.sources[0].id;
+  syncSourceForm();
+  renderSourceList();
+  syncTimelineRange();
+  renderSimulation();
+}
+
+function resetSources() {
+  setPlaying(false);
+  state.sources = [initialSource()];
+  state.selectedId = "source-1";
+  nextSourceNumber = 2;
+  state.simulationTime = 0;
+  syncSourceForm();
+  renderSourceList();
+  renderSimulation();
+}
+
+function setSimulationTime(seconds) {
+  state.simulationTime = clamp(Number(seconds) || 0, 0, timelineEndSeconds());
+  renderSimulation();
+}
+
+function handleMapClick(latlng) {
+  const source = selectedSource();
+  if (!source) return;
+  source.lat = Number(latlng.lat.toFixed(3));
+  source.lon = Number(latlng.lng.toFixed(3));
+  syncSourceForm();
+  renderSourceList();
+  renderSimulation();
+}
+
+function bindEvents() {
+  elements.addSource.addEventListener("click", addSource);
+  elements.clearSources.addEventListener("click", resetSources);
+  elements.fitJapan.addEventListener("click", earthquakeMap.fitJapan);
+  elements.sourceList.addEventListener("click", (event) => {
+    const removeButton = event.target.closest("[data-remove-source]");
+    if (removeButton) {
+      event.stopPropagation();
+      removeSource(removeButton.dataset.removeSource);
+      return;
+    }
+    const item = event.target.closest("[data-source-id]");
+    if (item) selectSource(item.dataset.sourceId);
+  });
+  elements.sourceList.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-source-id]")) {
+      event.preventDefault();
+      selectSource(event.target.dataset.sourceId);
+    }
+  });
+
+  [elements.lat, elements.lon, elements.mag, elements.depth, elements.delay].forEach((input) => {
+    input.addEventListener("change", updateSelectedSourceFromForm);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        input.blur();
+        updateSelectedSourceFromForm();
+      }
+    });
+  });
+
+  [elements.showP, elements.showS, elements.showIntensity, elements.redAlert, elements.alertThreshold].forEach((input) => {
+    input.addEventListener("change", renderSimulation);
+  });
+
+  elements.playPause.addEventListener("click", () => setPlaying(!state.playing));
+  elements.resetTime.addEventListener("click", () => {
+    setPlaying(false);
+    setSimulationTime(0);
+  });
+  elements.stepForward.addEventListener("click", () => {
+    setPlaying(false);
+    setSimulationTime(state.simulationTime + 1);
+  });
+  elements.speed.addEventListener("change", () => {
+    const selectedSpeed = Number(elements.speed.value);
+    state.speed = SPEED_OPTIONS.includes(selectedSpeed) ? selectedSpeed : 1;
+    if (state.playing) elements.simulationState.textContent = "RUNNING · " + state.speed + "×";
+  });
+  elements.timeline.addEventListener("input", () => {
+    setPlaying(false);
+    setSimulationTime(Number(elements.timeline.value));
+  });
+}
+
+function animationLoop(timestamp) {
+  if (state.playing) {
+    if (state.lastFrame > 0) {
+      const elapsed = Math.min(0.25, (timestamp - state.lastFrame) / 1000);
+      state.simulationTime += elapsed * state.speed;
+      if (state.simulationTime >= timelineEndSeconds()) {
+        state.simulationTime = timelineEndSeconds();
+        setPlaying(false);
+      }
+    }
+    state.lastFrame = timestamp;
+
+    if (timestamp - state.lastRender >= 160) {
+      state.lastRender = timestamp;
+      renderSimulation();
+    }
+  }
+  requestAnimationFrame(animationLoop);
+}
+
+function start() {
+  if (!window.L) {
+    document.getElementById("map").innerHTML =
+      '<div class="map-error">地図ライブラリを読み込めませんでした。インターネット接続を確認して再読み込みしてください。</div>';
+    return;
+  }
+
+  earthquakeMap = createEarthquakeMap(handleMapClick, selectSource);
+  bindEvents();
+  syncSourceForm();
+  renderSourceList();
+  syncTimelineRange();
+  renderSimulation();
+  requestAnimationFrame(animationLoop);
+}
+
+start();
