@@ -308,3 +308,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .mode-panel { grid-row: auto; }
   .limit-control { border-left: 0; padding-left: 0; }
 }
+
+
+/* Heavy rain and flood scenario */
+.mode-button.active#mode-rainflood{background:#17384a;border-color:#3986a8}
+.rainflood-symbol{color:#5bb6dc}
+.rainflood-panel .form-grid{margin-top:12px}
+.rainflood-panel input,.rainflood-panel select{width:100%;min-width:0;height:34px;background:#0e1823;border:1px solid #304256;border-radius:6px;color:#f1f6fb;padding:0 9px;font:500 12px 'IBM Plex Mono',monospace}
+.rainflood-panel .field select{padding:0 8px;font-family:'Noto Sans JP',sans-serif}
+.rainflood-panel .volcano-actions{display:flex;gap:7px;margin-top:12px}
+.rainflood-panel .volcano-actions button{flex:1}
