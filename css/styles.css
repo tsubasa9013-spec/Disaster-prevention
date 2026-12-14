@@ -218,3 +218,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .legend-note { color:#91a5b8; font-size:8px; margin-top:6px; }
 
 .intensity-bubble { width: 26px; height: 26px; font-size: 10px; }
+
+/* Tsunami mode */
+[hidden] { display: none !important; }
+.tsunami-panel .form-grid { margin-top: 12px; }
+.tsunami-panel input { width:100%; min-width:0; height:34px; background:#0e1823; border:1px solid #304256; border-radius:6px; color:#f1f6fb; padding:0 9px; font:500 12px 'IBM Plex Mono',monospace; }
+.tsunami-hint { color:#a9bdcc; font-size:9px; line-height:1.6; margin:10px 0 0; }
+.tsunami-alert-key { display:grid; gap:5px; margin-top:12px; font-size:9px; }
+.tsunami-alert-key span { display:block; padding:6px 8px; border-radius:5px; background:#182535; }
+.tsunami-alert-key .major { color:#ff9ba4; border-left:3px solid #d72e43; }
+.tsunami-alert-key .warning { color:#ffc18e; border-left:3px solid #f07836; }
+.tsunami-alert-key .advisory { color:#f2df86; border-left:3px solid #e4c447; }
+.tsunami-alert-key .forecast { color:#9dd8ec; border-left:3px solid #45a9ce; }
+.mode-button.active#mode-tsunami { background:#3a2c1b; border-color:#bb8540; }
