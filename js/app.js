@@ -145,7 +145,9 @@ function timelineEndSeconds() {
     automaticEnd = Math.min(7776000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration, typhoonDuration));
   }
   if (elements.timelineLimitEnabled?.checked) {
-    const customEnd = readUnitValue(elements.timelineLimitValue, elements.timelineLimitUnit, {min:60,hour:3600,day:86400}, 600);
+    const entered = Number(elements.timelineLimitValue?.value);
+    const factor = {min:60,hour:3600,day:86400}[elements.timelineLimitUnit?.value] || 60;
+    const customEnd = Number.isFinite(entered) && entered > 0 ? entered * factor : 600;
     return clamp(customEnd, 6, 7776000);
   }
   return automaticEnd;
