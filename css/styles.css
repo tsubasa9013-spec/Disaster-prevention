@@ -349,3 +349,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .overview-panel .overview-delay .field>span{font-size:10px}
 .overview-panel .overview-delay input,.overview-panel .overview-delay select{min-width:0}
 @media(max-width:520px){.overview-panel .overview-grid{grid-template-columns:1fr}.overview-panel .overview-card-summary{min-height:54px}}
+
+/* Storm surge controls */
+.stormsurge-panel .form-grid{margin-top:12px}.stormsurge-panel input,.stormsurge-panel select{width:100%;min-width:0;height:34px;background:#0e1823;border:1px solid #304256;border-radius:6px;color:#f1f6fb;padding:0 9px;font:500 12px 'IBM Plex Mono',monospace}.stormsurge-panel .field select{padding:0 8px;font-family:'Noto Sans JP',sans-serif}.stormsurge-panel .volcano-actions{display:flex;gap:7px;margin-top:12px}.stormsurge-panel .volcano-actions button{flex:1}.mode-button.active#mode-stormsurge{background:#203b49;border-color:#55b6cf}@media(max-width:920px){.stormsurge-panel{grid-column:1/-1}}
