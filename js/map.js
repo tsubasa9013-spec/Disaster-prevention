@@ -441,7 +441,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       if (!Number.isFinite(event.lat) || !Number.isFinite(event.lon)) return;
       const color=event.kind==="volcano"?"#c56b32":event.kind==="tsunami"?"#d33c55":"#2689bd";
       const marker=L.circleMarker([event.lat,event.lon],{radius:8,color:"#fff",weight:2,fillColor:color,fillOpacity:.95}).addTo(map);
-      marker.bindPopup("<strong>"+String(event.title||"気象庁発表").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+"</strong><br>"+String(event.updated||""));
+      marker.bindPopup("<strong>"+String(event.title||"気象庁発表").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+"</strong><br>"+String(event.updated||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])));
       liveLayers.push(marker);
     });
   }
