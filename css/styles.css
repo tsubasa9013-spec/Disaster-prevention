@@ -320,3 +320,6 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .rainflood-panel .volcano-actions button{flex:1}
 
 @media(max-width:920px){.rainflood-panel{grid-column:1/-1}}
+
+/* Nationwide hazard metric badges */
+.hazard-point-icon{background:transparent;border:0}.hazard-badge{display:inline-flex;align-items:center;justify-content:center;min-width:46px;max-width:72px;height:25px;padding:0 5px;border:2px solid #fff;border-radius:7px;box-shadow:0 1px 5px rgba(0,0,0,.55);color:#17202a;background:#dceaf0;font:800 9px 'Noto Sans JP',sans-serif;white-space:nowrap}.hazard-level-1{background:#e4df8b}.hazard-level-2{background:#e6c45e}.hazard-level-3{background:#e99a48}.hazard-level-4{background:#d85c43;color:#fff}.hazard-level-5{background:#a83e55;color:#fff}.mode-button.active#mode-landslide{background:#3b3023;border-color:#b77b43}.landslide-panel .form-grid{margin-top:12px}.landslide-panel input,.landslide-panel select{width:100%;min-width:0;height:34px;background:#0e1823;border:1px solid #304256;border-radius:6px;color:#f1f6fb;padding:0 9px;font:500 12px 'IBM Plex Mono',monospace}.landslide-panel .field select{padding:0 8px;font-family:'Noto Sans JP',sans-serif}@media(max-width:920px){.landslide-panel{grid-column:1/-1}}
