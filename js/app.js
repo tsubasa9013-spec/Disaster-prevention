@@ -7,10 +7,10 @@ const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
 
 const elements = {
   sourceList: document.getElementById("source-list"),
-  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"),
-  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"),
+  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"), modeVolcano: document.getElementById("mode-volcano"), modeLive: document.getElementById("mode-live"),
+  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"), volcanoControls: document.getElementById("volcano-controls"), liveControls: document.getElementById("live-controls"),
   tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
-  tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiAttenuation: document.getElementById("tsunami-attenuation"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
+  tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
   mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
   addSource: document.getElementById("add-source"),
   clearSources: document.getElementById("clear-sources"),
@@ -228,6 +228,7 @@ function updateTelemetry() {
 
 function renderSimulation() {
   syncTimelineRange();
+  if (state.mode === "volcano" || state.mode === "live") return;
   if (state.mode === "tsunami") {
     earthquakeMap.updateSources([], null, state.simulationTime, { showP: false, showS: false, showIntensity: false, regionalCount: 3 }, () => {});
     const independent = elements.tsunamiSourceMode.value === "independent";
@@ -235,8 +236,7 @@ function renderSimulation() {
     const delay = (independent ? 0 : Number(source.delay || 0)) + (Number(elements.tsunamiDelay.value) || 0);
     const height = independent ? Number(elements.tsunamiHeight.value) : Tsunami.linkedSourceHeight(source);
     const waterDepth = Number(elements.tsunamiWaterDepth.value) || 4000;
-    const attenuation = Number(elements.tsunamiAttenuation.value) || 650;
-    const stats = earthquakeMap.updateTsunami(source, state.simulationTime - delay, waterDepth, height, attenuation);
+    const stats = earthquakeMap.updateTsunami(source, state.simulationTime - delay, waterDepth, height);
     state.tsunamiStats = stats;
     const level = Tsunami.alertLevel(stats.maxHeight);
     if (state.simulationTime > 0 && level.code !== "forecast" && level.code !== state.lastTsunamiAlert) playAlertSound();
@@ -402,24 +402,37 @@ function bindEvents() {
     state.mode = mode;
     elements.modeEarthquake.classList.toggle("active", mode === "earthquake");
     elements.modeTsunami.classList.toggle("active", mode === "tsunami");
+    elements.modeVolcano.classList.toggle("active", mode === "volcano");
+    elements.modeLive.classList.toggle("active", mode === "live");
     elements.modeEarthquake.setAttribute("aria-pressed", String(mode === "earthquake"));
     elements.modeTsunami.setAttribute("aria-pressed", String(mode === "tsunami"));
-    elements.earthquakeControls.hidden = mode === "tsunami";
+    elements.modeVolcano.setAttribute("aria-pressed", String(mode === "volcano"));
+    elements.modeLive.setAttribute("aria-pressed", String(mode === "live"));
+    elements.earthquakeControls.hidden = mode !== "earthquake";
     elements.tsunamiControls.hidden = mode !== "tsunami";
-    elements.mapHeading.textContent = mode === "tsunami" ? "日本列島 / 津波伝播シミュレーション" : "日本列島 / 地震動シミュレーション";
-    elements.mapSubheading.textContent = mode === "tsunami" ? "JAPAN REGION · TSUNAMI SCENARIO" : "JAPAN REGION · EARTHQUAKE SIMULATION";
-    elements.legendTitle.textContent = mode === "tsunami" ? "沿岸地点の推定波高（参考）" : "各地の推定震度（丸印）";
-    elements.waveLegend.hidden = mode === "tsunami";
+    elements.volcanoControls.hidden = mode !== "volcano";
+    elements.liveControls.hidden = mode !== "live";
+    elements.mapHeading.textContent = ({earthquake:"日本列島 / 地震動シミュレーション",tsunami:"日本列島 / 津波伝播シミュレーション",volcano:"日本列島 / 火山噴火シミュレーション",live:"日本列島 / 気象庁リアルタイム情報"})[mode];
+    elements.mapSubheading.textContent = ({earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
+    elements.legendTitle.textContent = mode === "tsunami" ? "沿岸地点の推定波高（参考）" : mode === "volcano" ? "火山・降灰シナリオ表示" : mode === "live" ? "気象庁発表地点（取得できた場合）" : "各地の推定震度（丸印）";
+    elements.waveLegend.hidden = mode !== "earthquake";
+    if (mode === "volcano" || mode === "live") {
+      earthquakeMap.updateSources([], null, 0, {showP:false,showS:false,showIntensity:false,regionalCount:1}, () => {});
+      earthquakeMap.clearTsunami();
+    }
     renderSimulation();
   }
   elements.modeEarthquake.addEventListener("click", () => setMode("earthquake"));
   elements.modeTsunami.addEventListener("click", () => setMode("tsunami"));
+  elements.modeVolcano.addEventListener("click", () => setMode("volcano"));
+  elements.modeLive.addEventListener("click", () => setMode("live"));
+  window.disasterAppSetMode = setMode;
   elements.tsunamiSourceMode.addEventListener("change", () => {
     const linked = elements.tsunamiSourceMode.value === "linked";
     elements.tsunamiHint.textContent = linked ? "地震モードで選択中の震源を波源位置として使用します。波高は規模・深さからの仮定値で、実際の津波予測ではありません。" : "単独津波として、波源位置・初期水位・水深・遅延を手動設定します。";
     renderSimulation();
   });
-  [elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiAttenuation, elements.tsunamiDelay].forEach((el) => {
+  [elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiDelay].forEach((el) => {
     el.addEventListener("change", renderSimulation);
   });
   async function validateManualTsunamiCoordinates() {
@@ -545,6 +558,8 @@ function start(attempt = 0) {
   }
 
   earthquakeMap = createEarthquakeMap(handleMapClick, selectSource);
+  window.disasterAppMap = earthquakeMap;
+  window.disasterAppState = state;
   bindEvents();
   syncSourceForm();
   renderSourceList();
