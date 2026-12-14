@@ -267,3 +267,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .playback-buttons{flex-wrap:wrap}
   .speed-control{margin-left:0}
 }
+
+/* Make long speed presets readable in the selector. */
+.speed-control select#speed-select{width:210px;max-width:42vw;font-family:'Noto Sans JP',sans-serif;font-size:10px}
+.timeline-row{grid-template-columns:minmax(72px,auto) minmax(80px,1fr) minmax(72px,auto)}
+.timeline-row span{white-space:nowrap}
+@media(max-width:920px){.speed-control select#speed-select{width:min(210px,58vw);max-width:58vw}}
