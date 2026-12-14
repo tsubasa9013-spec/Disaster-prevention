@@ -14,7 +14,7 @@
     summary.dataset.started="1";
     const v=volcanoes[Number(select.value)]||volcanoes[0], l=Number(level.value), p=Math.max(.5,Math.min(30,Number(plume.value)||5)), w=Math.max(0,Math.min(150,Number(wind.value)||0)), d=Math.max(5,Math.min(1440,Number(duration.value)||60)), dir=Number(direction.value);
     const radius=[0,2,3,5,8,12][l];
-    window.disasterAppMap.updateVolcano({name:v[0],lat:v[1],lon:v[2],level:l,plumeKm:p,windSpeed:w,windDirection:dir,durationMin:d,radiusKm:radius});
+    window.disasterAppMap.updateVolcano({name:v[0],lat:v[1],lon:v[2],level:l,plumeKm:p,windSpeed:w,windDirection:dir,durationMin:d,style:style.value,radiusKm:radius});
     const directionNames=["北","北東","東","南東","南","南西","西","北西"];
     const styleName=style.value==="explosive"?"爆発的噴火":style.value==="effusive"?"溶岩流出（概念）":"噴煙・降灰";
     summary.textContent=v[0]+" / "+styleName+" / 警戒レベル"+l+" / 噴煙高度"+p+"km。風は"+directionNames[(dir/45)%8]+"から吹き、風下方向へ降灰域を概念表示しています。危険円は火山別ハザードマップではありません。";
