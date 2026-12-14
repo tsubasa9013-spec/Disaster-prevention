@@ -109,7 +109,8 @@ function selectedSource() {
 
 function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
-  const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;\n  return Math.max(600, Math.min(14400, latestDelay + tsunamiDelay + 600));
+  const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;
+  return Math.max(600, Math.min(14400, latestDelay + tsunamiDelay + 600));
 }
 
 function formatClock(seconds) {
@@ -236,7 +237,9 @@ function renderSimulation() {
     const waterDepth = Number(elements.tsunamiWaterDepth.value) || 4000;
     const stats = earthquakeMap.updateTsunami(source, state.simulationTime - delay, waterDepth, height);
     state.tsunamiStats = stats;
-    const level = Tsunami.alertLevel(stats.maxHeight);\n    if (state.simulationTime > 0 && level.code !== "forecast" && level.code !== state.lastTsunamiAlert) playAlertSound();\n    state.lastTsunamiAlert = level.code;
+    const level = Tsunami.alertLevel(stats.maxHeight);
+    if (state.simulationTime > 0 && level.code !== "forecast" && level.code !== state.lastTsunamiAlert) playAlertSound();
+    state.lastTsunamiAlert = level.code;
     elements.maxIntensity.textContent = stats.maxHeight > 0 ? stats.maxHeight.toFixed(2) + " m" : "—";
     elements.maxLabel.textContent = "MAX EST. TSUNAMI";
     elements.maxCaption.textContent = "表示地点での簡易推定最大波高";
