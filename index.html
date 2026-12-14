@@ -50,16 +50,18 @@
         </div>
         <div id="source-list" class="source-list" aria-live="polite"></div>
         <div class="selected-source-heading">
-          <span>選択中の震源を編集</span><span class="hint">地図クリックでも位置指定</span>
+          <span>選択中の震源を編集</span><span class="hint">位置は地図上で指定</span>
+        </div>
+        <div class="location-picker">
+          <div class="location-readout"><span>現在の設置位置</span><strong id="source-position">北緯 37.750° / 東経 142.000°</strong></div>
+          <button id="choose-location" class="small-primary location-button" type="button">地図で位置を指定</button>
         </div>
         <div class="form-grid">
-          <label class="field"><span>緯度 <small>LATITUDE</small></span><div class="input-with-unit"><input id="source-lat" type="number" min="-90" max="90" step="0.001" value="37.75"><b>°N</b></div></label>
-          <label class="field"><span>経度 <small>LONGITUDE</small></span><div class="input-with-unit"><input id="source-lon" type="number" min="-180" max="180" step="0.001" value="142.0"><b>°E</b></div></label>
           <label class="field"><span>マグニチュード <small>MJMA</small></span><div class="input-with-unit"><input id="source-mag" type="number" min="1" max="9.9" step="0.1" value="7.0"><b>M</b></div></label>
           <label class="field"><span>深さ <small>DEPTH</small></span><div class="input-with-unit"><input id="source-depth" type="number" min="0" max="700" step="1" value="30"><b>km</b></div></label>
           <label class="field field-wide"><span>発生遅延 <small>START DELAY</small></span><div class="input-with-unit"><input id="source-delay" type="number" min="0" max="7200" step="1" value="0"><b>秒後</b></div></label>
         </div>
-        <div class="coordinate-hint"><span class="hint-pin">＋</span> 地図上をクリックすると、選択中の震源位置を変更できます。</div>
+        <div id="coordinate-hint" class="coordinate-hint"><span class="hint-pin">＋</span> 「地図で位置を指定」を押してから、地図をクリックしてください。</div>
       </section>
 
       <section class="panel display-panel">
@@ -97,7 +99,7 @@
       <div class="map-frame">
         <div id="map" role="application" aria-label="日本地図。クリックすると震源位置を設定できます。"></div>
         <div class="map-status"><span class="status-dot"></span> MAP DATA / GSI STANDARD TILE</div>
-        <div class="map-instruction"><span>＋</span> 地図クリックで震源を配置</div>
+        <div id="map-instruction" class="map-instruction"><span>＋</span> 震源を選択して「地図で位置を指定」</div>
         <div class="map-legend" id="map-legend">
           <div class="legend-title">震度相当値（推定）</div>
           <div class="legend-scale">
