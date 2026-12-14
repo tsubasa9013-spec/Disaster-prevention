@@ -259,3 +259,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .typhoon-panel a{color:#88d7f2;text-decoration:none}
 .typhoon-panel a:hover{text-decoration:underline}
 @media (max-width:920px){.live-entry-panel,.live-panel,.typhoon-panel{grid-column:1/-1}.time-unit-control{display:none}}
+
+/* Keep unit and speed selectors available on narrow/mobile screens. */
+@media (max-width:920px){
+  .time-unit-control{display:flex}
+  .playback-top{align-items:flex-start;flex-direction:column}
+  .playback-buttons{flex-wrap:wrap}
+  .speed-control{margin-left:0}
+}
