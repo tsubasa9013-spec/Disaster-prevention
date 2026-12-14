@@ -183,3 +183,14 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .alert-card.active-warning small { color: #cbb47e; }
 .map-error { display: grid; place-items: center; height: 100%; padding: 30px; color: #243647; text-align: center; font-size: 14px; background: #dfe8ec; }
 .source-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+.location-picker { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; margin-top: 10px; padding: 9px; border: 1px solid #2e4558; border-radius: 7px; background: #101c28; }
+.location-readout { min-width: 0; }
+.location-readout > span, .location-readout > strong { display: block; }
+.location-readout > span { color: #8296a9; font-size: 9px; }
+.location-readout > strong { margin-top: 4px; color: #e1edf6; font: 10px 'IBM Plex Mono', monospace; white-space: nowrap; }
+.location-button { white-space: nowrap; }
+#map.placing-source, #map.placing-source .leaflet-grab, #map.placing-source .leaflet-interactive { cursor: crosshair; }
+.map-instruction { transition: background .15s, color .15s; }
+#map.placing-source ~ .map-instruction { background: #15516a; color: #e8faff; }
+@media (max-width: 1120px) { .location-picker { grid-template-columns: 1fr; } .location-button { width: 100%; } }
