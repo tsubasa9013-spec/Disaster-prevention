@@ -12,11 +12,6 @@ const elements = {
   tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
   tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
   mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
-  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"),
-  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"),
-  tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
-  tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
-  mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
   addSource: document.getElementById("add-source"),
   clearSources: document.getElementById("clear-sources"),
   fitJapan: document.getElementById("fit-japan"),
@@ -71,7 +66,7 @@ const state = {
   lastFrame: 0,
   lastRender: 0,
   currentMaxIntensity: -1,
-  placingSourceId: null, mode: "earthquake", tsunamiPicking: false, tsunamiSource: { lat: 37.75, lon: 142.0 }, tsunamiStats: null
+  placingSourceId: null, mode: "earthquake", tsunamiPicking: false, tsunamiSource: { lat: 37.75, lon: 142.0 }, tsunamiStats: null, lastTsunamiAlert: "forecast"
 };
 
 let nextSourceNumber = 2;
@@ -114,7 +109,7 @@ function selectedSource() {
 
 function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
-  return Math.max(600, Math.min(14400, latestDelay + 600));
+  const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;\n  return Math.max(600, Math.min(14400, latestDelay + tsunamiDelay + 600));
 }
 
 function formatClock(seconds) {
@@ -241,7 +236,7 @@ function renderSimulation() {
     const waterDepth = Number(elements.tsunamiWaterDepth.value) || 4000;
     const stats = earthquakeMap.updateTsunami(source, state.simulationTime - delay, waterDepth, height);
     state.tsunamiStats = stats;
-    const level = Tsunami.alertLevel(stats.maxHeight);
+    const level = Tsunami.alertLevel(stats.maxHeight);\n    if (state.simulationTime > 0 && level.code !== "forecast" && level.code !== state.lastTsunamiAlert) playAlertSound();\n    state.lastTsunamiAlert = level.code;
     elements.maxIntensity.textContent = stats.maxHeight > 0 ? stats.maxHeight.toFixed(2) + " m" : "—";
     elements.maxLabel.textContent = "MAX EST. TSUNAMI";
     elements.maxCaption.textContent = "表示地点での簡易推定最大波高";
@@ -407,7 +402,7 @@ function bindEvents() {
   elements.modeTsunami.addEventListener("click", () => setMode("tsunami"));
   elements.tsunamiSourceMode.addEventListener("change", () => {
     const linked = elements.tsunamiSourceMode.value === "linked";
-    elements.tsunamiHint.textContent = linked ? "地震モードで設定した震源を津波波源の参考位置として使用します。追加遅延を設定できます。波高は簡易推定です。" : "単独津波として、波源位置・初期水位・水深・遅延を手動設定します。";
+    elements.tsunamiHint.textContent = linked ? "地震モードで選択中の震源を波源位置として使用します。波高は規模・深さからの仮定値で、実際の津波予測ではありません。" : "単独津波として、波源位置・初期水位・水深・遅延を手動設定します。";
     renderSimulation();
   });
   [elements.tsunamiLat, elements.tsunamiLon, elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiDelay].forEach((el) => el.addEventListener("change", () => {
