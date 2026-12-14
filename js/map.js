@@ -1,5 +1,5 @@
 (() => {
-const { SOURCE_COLORS, currentIntensityAt, intensityIndex, waveRadiusKm, WAVE_SPEEDS } = window.EarthquakeModel;
+const { SOURCE_COLORS, currentIntensityAt, intensityIndex, INTENSITY_LABELS, waveRadiusKm, WAVE_SPEEDS } = window.EarthquakeModel;
 
 const INTENSITY_COLORS = [
   "#d9e5e9", "#92d8ee", "#6ecb9a", "#e2dc70", "#f3ae54",
@@ -134,6 +134,22 @@ const IntensityCanvasLayer = L.Layer.extend({
   intensityLayer.addTo(map);
   const markerLayers = new Map();
   const waveLayers = new Map();
+  const regionalPoints = [
+    ["札幌",43.0618,141.3545],["青森",40.8246,140.7400],["盛岡",39.7036,141.1527],
+    ["仙台",38.2682,140.8694],["秋田",39.7186,140.1024],["山形",38.2404,140.3633],
+    ["福島",37.7503,140.4676],["水戸",36.3659,140.4714],["宇都宮",36.5658,139.8836],
+    ["前橋",36.3895,139.0634],["さいたま",35.8617,139.6455],["東京",35.6762,139.6503],
+    ["千葉",35.6073,140.1063],["横浜",35.4437,139.6380],["新潟",37.9161,139.0364],
+    ["富山",36.6953,137.2113],["金沢",36.5613,136.6562],["福井",36.0652,136.2216],
+    ["甲府",35.6642,138.5684],["長野",36.6513,138.1810],["岐阜",35.4233,136.7607],
+    ["静岡",34.9756,138.3828],["名古屋",35.1815,136.9066],["京都",35.0116,135.7681],
+    ["大阪",34.6937,135.5023],["神戸",34.6901,135.1955],["鳥取",35.5011,134.2351],
+    ["広島",34.3853,132.4553],["高松",34.3428,134.0466],["松山",33.8416,132.7657],
+    ["高知",33.5597,133.5311],["福岡",33.5902,130.4017],["佐賀",33.2494,130.2988],
+    ["長崎",32.7503,129.8777],["熊本",32.8031,130.7079],["大分",33.2382,131.6126],
+    ["宮崎",31.9077,131.4202],["鹿児島",31.5966,130.5571],["那覇",26.2124,127.6809]
+  ];
+  const regionalMarkers = new Map();
 
   function updateSources(sources, selectedId, simulationTime, displayOptions, onStats) {
     const currentIds = new Set(sources.map((source) => source.id));
@@ -215,6 +231,33 @@ const IntensityCanvasLayer = L.Layer.extend({
       }
     });
 
+    if (displayOptions.showIntensity) {
+      regionalPoints.forEach(([name, lat, lon]) => {
+        const value = currentIntensityAt(sources, lat, lon, simulationTime);
+        const index = intensityIndex(value);
+        let marker = regionalMarkers.get(name);
+        if (index < 0) {
+          if (marker && map.hasLayer(marker)) map.removeLayer(marker);
+          return;
+        }
+        const label = INTENSITY_LABELS[index];
+        const icon = L.divIcon({
+          className: "regional-intensity-icon",
+          html: '<span class="intensity-bubble intensity-' + index + '">' + label + '</span>',
+          iconSize: [34, 34], iconAnchor: [17, 17]
+        });
+        if (!marker) {
+          marker = L.marker([lat, lon], { icon, interactive: false, keyboard: false, zIndexOffset: 650 });
+          regionalMarkers.set(name, marker);
+        } else {
+          marker.setIcon(icon);
+        }
+        marker.bindTooltip(name + "：震度" + label + "相当（推定）", { direction: "top", offset: [0, -12] });
+        if (!map.hasLayer(marker)) marker.addTo(map);
+      });
+    } else {
+      regionalMarkers.forEach((marker) => { if (map.hasLayer(marker)) map.removeLayer(marker); });
+    }
     intensityLayer.setState(sources, simulationTime, displayOptions.showIntensity, onStats);
   }
 
