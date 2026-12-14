@@ -210,6 +210,9 @@ function selectSource(id) {
   if (!state.sources.some((source) => source.id === id)) return;
   state.placingSourceId = null;
   if (earthquakeMap) earthquakeMap.setPlacementMode(false);
+  if (elements.chooseLocation) elements.chooseLocation.textContent = "地図で位置を指定";
+  if (elements.coordinateHint) elements.coordinateHint.textContent = "位置を変更する場合は、もう一度「地図で位置を指定」を押してください。";
+  if (elements.mapInstruction) elements.mapInstruction.textContent = "震源を選択して「地図で位置を指定」";
   state.selectedId = id;
   syncSourceForm();
   renderSourceList();
