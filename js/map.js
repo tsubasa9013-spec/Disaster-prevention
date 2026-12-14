@@ -44,12 +44,16 @@ const IntensityCanvasLayer = L.Layer.extend({
   },
   redraw() {
     if (!this._map || !this._canvas) return;
-    const size = this._map.getSize();
+    const map = this._map;
+    const size = map.getSize();
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const topLeft = map.containerPointToLayerPoint([0, 0]);
+
     this._canvas.width = Math.max(1, Math.round(size.x * ratio));
     this._canvas.height = Math.max(1, Math.round(size.y * ratio));
     this._canvas.style.width = size.x + "px";
     this._canvas.style.height = size.y + "px";
+    L.DomUtil.setPosition(this._canvas, topLeft);
 
     const ctx = this._canvas.getContext("2d", { alpha: true });
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -60,38 +64,40 @@ const IntensityCanvasLayer = L.Layer.extend({
       return;
     }
 
-    const bounds = this._map.getBounds();
+    const bounds = map.getBounds();
     const south = Math.max(24, bounds.getSouth());
     const north = Math.min(48, bounds.getNorth());
     const west = Math.max(120, bounds.getWest());
     const east = Math.min(154, bounds.getEast());
-    const zoom = this._map.getZoom();
-    const step = zoom < 5.5 ? 0.44 : zoom < 7.5 ? 0.25 : 0.14;
+    const zoom = map.getZoom();
+    const step = zoom < 5.5 ? 0.44 : zoom < 7.5 ? 0.25 : zoom < 9.5 ? 0.14 : 0.08;
     let maxIntensity = -1;
 
-    const startLat = Math.floor(south / step) * step;
-    const startLon = Math.floor(west / step) * step;
-    for (let lat = startLat; lat <= north; lat += step) {
-      for (let lon = startLon; lon <= east; lon += step) {
-        const center = this._map.latLngToContainerPoint([lat + step / 2, lon + step / 2]);
-        if (center.x < -20 || center.x > size.x + 20 || center.y < -20 || center.y > size.y + 20) continue;
+    for (let lat = Math.floor(south / step) * step; lat <= north; lat += step) {
+      for (let lon = Math.floor(west / step) * step; lon <= east; lon += step) {
+        const latCenter = lat + step / 2;
+        const lonCenter = lon + step / 2;
+        const center = map.latLngToLayerPoint([latCenter, lonCenter]);
+        const x = center.x - topLeft.x;
+        const y = center.y - topLeft.y;
+        if (x < -20 || x > size.x + 20 || y < -20 || y > size.y + 20) continue;
 
-        const intensity = currentIntensityAt(this._sources, lat + step / 2, lon + step / 2, this._simulationTime);
+        const intensity = currentIntensityAt(this._sources, latCenter, lonCenter, this._simulationTime);
         if (intensity < 0.5) continue;
         maxIntensity = Math.max(maxIntensity, intensity);
-
         const index = intensityIndex(intensity);
         if (index < 0) continue;
-        const leftPoint = this._map.latLngToContainerPoint([lat + step / 2, lon]);
-        const rightPoint = this._map.latLngToContainerPoint([lat + step / 2, lon + step]);
-        const topPoint = this._map.latLngToContainerPoint([lat + step, lon + step / 2]);
-        const bottomPoint = this._map.latLngToContainerPoint([lat, lon + step / 2]);
-        const cellWidth = Math.max(2, Math.abs(rightPoint.x - leftPoint.x) + 1);
-        const cellHeight = Math.max(2, Math.abs(bottomPoint.y - topPoint.y) + 1);
+
+        const left = map.latLngToLayerPoint([latCenter, lon]);
+        const right = map.latLngToLayerPoint([latCenter, lon + step]);
+        const top = map.latLngToLayerPoint([lat + step, lonCenter]);
+        const bottom = map.latLngToLayerPoint([lat, lonCenter]);
+        const cellWidth = Math.max(2, Math.abs(right.x - left.x));
+        const cellHeight = Math.max(2, Math.abs(bottom.y - top.y));
 
         ctx.fillStyle = INTENSITY_COLORS[index];
         ctx.globalAlpha = 0.53;
-        ctx.fillRect(center.x - cellWidth / 2, center.y - cellHeight / 2, cellWidth, cellHeight);
+        ctx.fillRect(x - cellWidth / 2, y - cellHeight / 2, cellWidth, cellHeight);
       }
     }
     ctx.globalAlpha = 1;
@@ -115,6 +121,15 @@ const IntensityCanvasLayer = L.Layer.extend({
   }).addTo(map);
 
   map.on("click", (event) => onMapClick(event.latlng));
+  const mapContainer = map.getContainer();
+  function setPlacementMode(active) {
+    mapContainer.classList.toggle("placing-source", Boolean(active));
+  }
+  const resizeObserver = new ResizeObserver(() => {
+    map.invalidateSize({ pan: false, debounceMoveend: true });
+    intensityLayer.redraw();
+  });
+  resizeObserver.observe(mapContainer);
   const intensityLayer = new IntensityCanvasLayer();
   intensityLayer.addTo(map);
   const markerLayers = new Map();
@@ -207,7 +222,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     map.fitBounds([[24.0, 122.0], [46.5, 154.0]], { padding: [18, 18] });
   }
 
-  return { map, updateSources, fitJapan };
+  return { map, updateSources, fitJapan, setPlacementMode };
 }
 
 
