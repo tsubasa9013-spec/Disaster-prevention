@@ -36,6 +36,7 @@
       <section class="panel mode-panel">
         <div class="section-label"><span>01</span> 災害モード</div>
         <div class="mode-grid">
+          <button id="mode-overview" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">✣</span><span><strong>総合</strong><small>ALL HAZARDS</small></span><b>ALL</b></button>
           <button id="mode-earthquake" class="mode-button active" type="button" aria-pressed="true">
             <span class="mode-symbol quake-symbol">〰</span><span><strong>地震</strong><small>EARTHQUAKE</small></span><b>ACTIVE</b>
           </button>
@@ -47,6 +48,17 @@
         </div>
       </section>
 
+      <section class="panel overview-panel" id="overview-controls" hidden>
+        <div class="section-label"><span>02</span> 総合シミュレーション設定</div>
+        <p class="tsunami-hint">各災害の設定を個別モードで作成してから、総合で同時表示できます。チェックを外すと、その災害は総合表示から除外されます。</p>
+        <div class="overview-grid">
+          <div class="overview-row"><label class="toggle-row"><span><strong>地震を表示</strong><small>EARTHQUAKE</small></span><input id="overview-earthquake-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-earthquake-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-earthquake-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
+          <div class="overview-row"><label class="toggle-row"><span><strong>津波を表示</strong><small>TSUNAMI</small></span><input id="overview-tsunami-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-tsunami-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-tsunami-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
+          <div class="overview-row"><label class="toggle-row"><span><strong>火山噴火を表示</strong><small>VOLCANO</small></span><input id="overview-volcano-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-volcano-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-volcano-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
+          <div class="overview-row"><label class="toggle-row"><span><strong>台風を表示</strong><small>TYPHOON</small></span><input id="overview-typhoon-on" type="checkbox" checked><i></i></label><label class="field"><span>開始遅延</span><div class="input-with-unit"><input id="overview-typhoon-delay" type="number" min="0" max="2592000" step="any" value="0"><select id="overview-typhoon-unit" class="unit-select"><option value="sec" selected>秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></div></label></div>
+        </div>
+        <p class="tsunami-hint" id="overview-summary">有効な災害を同じ時間軸で重ねて表示します。各災害の開始遅延はここで一括調整できます。</p>
+      </section>
       <section class="panel source-panel" id="earthquake-controls">
         <div class="section-heading">
           <div><div class="section-label"><span>02</span> 震源パラメータ</div><h2>震源リスト</h2></div>
