@@ -560,6 +560,7 @@ function start(attempt = 0) {
   earthquakeMap = createEarthquakeMap(handleMapClick, selectSource);
   window.disasterAppMap = earthquakeMap;
   window.disasterAppState = state;
+  window.disasterAppRender = renderSimulation;
   bindEvents();
   syncSourceForm();
   renderSourceList();
