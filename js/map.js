@@ -525,6 +525,9 @@ const IntensityCanvasLayer = L.Layer.extend({
     }
   }
   const rainFloodLayers = [];
+  const landslideLayers = [];
+  function pointDistanceKm(lat1,lon1,lat2,lon2){const r=Math.PI/180,dLat=(lat2-lat1)*r,dLon=(lon2-lon1)*r,q=Math.sin(dLat/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,q))));}
+  function regionalBadge(lat,lon,label,level,tooltip){const icon=L.divIcon({className:"hazard-point-icon",html:'<span class="hazard-badge hazard-level-'+level+'">'+label+'</span>',iconSize:[72,34],iconAnchor:[36,17]});const marker=L.marker([lat,lon],{icon,interactive:true,zIndexOffset:720});marker.bindTooltip(tooltip,{direction:"top",offset:[0,-12]});return marker;}
   function clearRainFlood() {
     rainFloodLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); });
     rainFloodLayers.length = 0;
@@ -561,6 +564,17 @@ const IntensityCanvasLayer = L.Layer.extend({
       zone.bindTooltip("累積雨量 " + totalRainMm.toFixed(0) + " mm / " + floodLabel);
       rainFloodLayers.push(zone);
     }
+    // Nationwide reference points: local hourly rainfall and accumulated rainfall are separate values.
+    prefectures.forEach(([prefName,baseLat,baseLon])=>{
+      const spread=prefectureSpread[prefName]||1;
+      pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+        const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,distance=pointDistanceKm(lat,lon,center[0],center[1]);
+        const localRate=rain*Math.exp(-.5*(distance/Math.max(1,scenario.rainRadiusKm*.58))**2);
+        if(localRate<1)return;
+        const localAccum=localRate*hours,level=localRate>=80?5:localRate>=50?4:localRate>=30?3:localRate>=20?2:1;
+        rainFloodLayers.push(regionalBadge(lat,lon,Math.round(localRate)+"mm/h",level,prefName+"・地点"+(pointIndex+1)+"：推定 "+localRate.toFixed(1)+" mm/h / 累積 "+localAccum.toFixed(1)+" mm（概念値）").addTo(map));
+      });
+    });
     const marker = L.circleMarker([scenario.lat, scenario.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#247bb4", fillOpacity: 1 }).addTo(map);
     marker.bindPopup("<strong>豪雨・洪水シナリオ基準点</strong><br>1時間雨量：" + rain.toFixed(0) + " mm<br>累積雨量：" + totalRainMm.toFixed(1) + " mm<br>経過：" + hours.toFixed(1) + " 時間");
     rainFloodLayers.push(marker);
@@ -570,6 +584,21 @@ const IntensityCanvasLayer = L.Layer.extend({
       scenario._fitted = true;
     }
     return { totalRainMm, rainLabel, floodLabel, floodLevel, floodRadiusKm, center };
+  }
+  function clearLandslide(){landslideLayers.forEach(layer=>{if(map.hasLayer(layer))map.removeLayer(layer);});landslideLayers.length=0;}
+  function updateLandslide(scenario,elapsedSeconds=0){
+    clearLandslide();if(!scenario)return {maxRisk:0,maxRiskLabel:"—",affectedCount:0,maxRainMmH:0,maxAccumulatedMm:0};
+    const hours=Math.max(0,Math.min(scenario.durationHours*3600,Number(elapsedSeconds)||0))/3600,rate=Math.max(0,Number(scenario.rainRateMmH)||0),radius=Math.max(5,Number(scenario.radiusKm)||80),sensitivity=Math.max(.5,Number(scenario.sensitivity)||1),center=[scenario.lat,scenario.lon];
+    landslideLayers.push(L.circle(center,{radius:radius*1000,color:"#c77a35",weight:2,dashArray:"6 5",fillColor:"#e8a34a",fillOpacity:.10,interactive:false}).addTo(map));
+    let maxRisk=0,affectedCount=0,maxRainMmH=0,maxAccumulatedMm=0;
+    prefectures.forEach(([prefName,baseLat,baseLon])=>{const spread=prefectureSpread[prefName]||1;pointLayouts[3].forEach(([latOffset,lonOffset],pointIndex)=>{
+      const lat=baseLat+latOffset*spread,lon=baseLon+lonOffset*spread,d=pointDistanceKm(lat,lon,center[0],center[1]),localRate=rate*Math.exp(-.5*(d/Math.max(1,radius*.58))**2),accumulated=localRate*hours;
+      const score=(localRate/20)*Math.sqrt(Math.max(0,accumulated)/100)*sensitivity,risk=score<.45?0:score<.9?1:score<1.5?2:score<2.3?3:score<3.4?4:5;
+      maxRisk=Math.max(maxRisk,risk);if(risk){affectedCount++;maxRainMmH=Math.max(maxRainMmH,localRate);maxAccumulatedMm=Math.max(maxAccumulatedMm,accumulated);const marker=regionalBadge(lat,lon,"土砂"+risk,risk,prefName+"・地点"+(pointIndex+1)+"："+["","注意","警戒","警戒","危険","非常に高い"][risk]+"相当 / 推定 "+localRate.toFixed(1)+" mm/h / 累積 "+accumulated.toFixed(0)+" mm").addTo(map);landslideLayers.push(marker);}
+    });});
+    const centerMarker=L.circleMarker(center,{radius:7,color:"#fff",weight:2,fillColor:"#c76b35",fillOpacity:1}).addTo(map);centerMarker.bindPopup("<strong>土砂災害シナリオ基準点</strong><br>雨量："+rate+" mm/h<br>経過："+hours.toFixed(1)+" 時間");landslideLayers.push(centerMarker);
+    if(!scenario._fitted){const pad=Math.max(2,radius/111);map.fitBounds([[scenario.lat-pad,scenario.lon-pad],[scenario.lat+pad,scenario.lon+pad]],{maxZoom:7});scenario._fitted=true;}
+    return {maxRisk,maxRiskLabel:["危険度なし","注意相当","警戒相当","警戒相当","危険相当","非常に高い危険度"][maxRisk],affectedCount,maxRainMmH,maxAccumulatedMm};
   }
   function clearLiveEvents() { liveLayers.forEach(layer => { if (map.hasLayer(layer)) map.removeLayer(layer); }); liveLayers.length = 0; }
   function updateLiveEvents(events) {
@@ -585,7 +614,7 @@ const IntensityCanvasLayer = L.Layer.extend({
       liveLayers.push(marker);
     });
   }
-  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateRainFlood, clearRainFlood, updateLiveEvents, clearLiveEvents };
+  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt, updateVolcano, clearVolcano, updateTyphoon, clearTyphoon, updateRainFlood, clearRainFlood, updateLandslide, clearLandslide, updateLiveEvents, clearLiveEvents };
 }
 
 
