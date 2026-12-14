@@ -407,7 +407,9 @@ const IntensityCanvasLayer = L.Layer.extend({
     clearVolcano();
     if (!scenario) return;
     const center = [scenario.lat, scenario.lon];
-    const danger = L.circle(center, {radius:scenario.radiusKm*1000,color:"#b72d38",weight:2,dashArray:"6 6",fillColor:"#d94a45",fillOpacity:.10,interactive:false}).addTo(map);
+    const radiusKm = scenario.style === "explosive" ? 8 + scenario.level * 1.5 : scenario.style === "effusive" ? 3 + scenario.level * .8 : 1.5;
+    const danger = L.circle(center, {radius:radiusKm*1000,color:scenario.style==="effusive"?"#bd4939":"#b72d38",weight:2,dashArray:"6 6",fillColor:scenario.style==="effusive"?"#e56b48":"#d94a45",fillOpacity:.10,interactive:false}).addTo(map);
+    danger.bindTooltip(scenario.style==="effusive"?"溶岩流出シナリオ範囲（概念）":scenario.style==="explosive"?"爆発的噴火の近傍表示範囲（概念）":"火口周辺の表示範囲（概念）");
     volcanoLayers.push(danger);
     const bearing = (scenario.windDirection + 180) % 360;
     const distanceKm = Math.max(5, scenario.windSpeed * 3.6 * (scenario.durationMin/60) * 0.65 + scenario.plumeKm * 2);
@@ -419,8 +421,14 @@ const IntensityCanvasLayer = L.Layer.extend({
     };
     const left=destination(scenario,bearing-90,distanceKm*.18), tip=destination(scenario,bearing,distanceKm), right=destination(scenario,bearing+90,distanceKm*.18);
     const mid1=destination(scenario,bearing-90,distanceKm*.08), mid2=destination(scenario,bearing+90,distanceKm*.08);
-    const ash=L.polygon([center,left,mid1,tip,mid2,right],{color:"#8a8b83",weight:1,fillColor:"#b9b7a7",fillOpacity:.34,interactive:false}).addTo(map);
-    volcanoLayers.push(ash);
+    let ash;
+    if (scenario.style !== "effusive") {
+      ash=L.polygon([center,left,mid1,tip,mid2,right],{color:scenario.style==="explosive"?"#8b6a58":"#8a8b83",weight:1,fillColor:scenario.style==="explosive"?"#b58a70":"#b9b7a7",fillOpacity:.34,interactive:false}).addTo(map);
+      volcanoLayers.push(ash);
+    } else {
+      ash=L.circle(center,{radius:Math.max(1200,scenario.level*900),color:"#d34d38",weight:2,fillColor:"#ef6846",fillOpacity:.22,interactive:false}).addTo(map);
+      volcanoLayers.push(ash);
+    }
     const marker=L.marker(center).addTo(map);
     marker.bindPopup("<strong>"+scenario.name+"</strong><br>噴火シナリオ / レベル"+scenario.level+"<br>噴煙高度 "+scenario.plumeKm+"km");
     volcanoLayers.push(marker);
