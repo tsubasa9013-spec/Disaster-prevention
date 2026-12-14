@@ -216,3 +216,5 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .intensity-bubble.intensity-8 { background:#9565bd; color:#fff; }
 .intensity-bubble.intensity-9 { background:#6045a7; color:#fff; }
 .legend-note { color:#91a5b8; font-size:8px; margin-top:6px; }
+
+.intensity-bubble { width: 26px; height: 26px; font-size: 10px; }
