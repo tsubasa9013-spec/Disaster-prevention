@@ -249,7 +249,7 @@ function renderSimulation() {
     elements.alertDetail.textContent = stats.nearest ? stats.nearest.name + "付近・推定 " + stats.nearest.height.toFixed(2) + "m（参考値）" : "沿岸表示地点に到達していません";
     elements.alertCard.classList.toggle("active-red", level.code === "major");
     elements.alertCard.classList.toggle("active-warning", level.code === "warning" || level.code === "advisory");
-    elements.waveCount.textContent = stats.radiusKm ? stats.radiusKm.toFixed(0) + "km" : "—";
+    elements.waveCount.textContent = stats.nextArrival ? stats.nextArrival.name + " " + Math.max(0, Math.ceil((stats.nextArrival.arrival - Math.max(0, state.simulationTime - delay)) / 60)) + "分" : (stats.reachedCount + "地点");
     elements.waveCount.parentElement.querySelector("span").textContent = "WAVE RADIUS";
     elements.waveCount.parentElement.querySelector("small").textContent = "簡易計算の波面半径";
     return;
