@@ -107,9 +107,9 @@ const IntensityCanvasLayer = L.Layer.extend({
   }).setView([36.4, 138.0], 5.2);
 
   L.tileLayer("https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png", {
-    minZoom: 5,
+    minZoom: 4,
     maxZoom: 18,
-    attribution: '<a href="https://www.gsi.go.jp/" target="_blank" rel="noopener">国土地理院</a>',
+    attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院・地理院タイル</a>',
     updateWhenIdle: true,
     keepBuffer: 2
   }).addTo(map);
