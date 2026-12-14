@@ -20,6 +20,8 @@ const elements = {
   sourceDepthUnit: document.getElementById("source-depth-unit"), sourceDelayUnit: document.getElementById("source-delay-unit"),
   tsunamiHeightUnit: document.getElementById("tsunami-height-unit"), tsunamiDepthUnit: document.getElementById("tsunami-depth-unit"), tsunamiDelayUnit: document.getElementById("tsunami-delay-unit"),
   timeUnit: document.getElementById("time-unit-select"), stepForward: document.getElementById("step-forward"),
+  timelineLimitEnabled: document.getElementById("timeline-limit-enabled"), timelineLimitValue: document.getElementById("timeline-limit-value"), timelineLimitUnit: document.getElementById("timeline-limit-unit"),
+  displayPanel: document.querySelector(".display-panel"), quakeDisplayOptions: document.getElementById("quake-display-options"), alertThresholdField: document.getElementById("alert-threshold-field"),
   tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
   tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
   mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), legendScale: document.getElementById("legend-scale"), legendNote: document.getElementById("legend-note"), volcanoDuration: document.getElementById("volcano-duration"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
@@ -130,16 +132,23 @@ function overviewDelay(kind) {
 function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
   const tsunamiDelay = readUnitValue(elements.tsunamiDelay, elements.tsunamiDelayUnit, {sec:1,min:60,hour:3600});
-  if(state.mode==="overview"){
-    const qe=elements.overviewEarthquakeOn.checked?overviewDelay("Earthquake")+latestDelay+600:0;
-    const te=elements.overviewTsunamiOn.checked?overviewDelay("Tsunami")+tsunamiDelay+86400:0;
-    const ve=elements.overviewVolcanoOn.checked&&window.disasterVolcanoScenario?overviewDelay("Volcano")+window.disasterVolcanoScenario.durationMin*60:0;
-    const ye=elements.overviewTyphoonOn.checked&&window.disasterTyphoonScenario?overviewDelay("Typhoon")+window.disasterTyphoonScenario.durationHours*3600:0;
-    return Math.min(7776000,Math.max(600,qe,te,ve,ye));
+  let automaticEnd;
+  if (state.mode === "overview") {
+    const qe = elements.overviewEarthquakeOn.checked ? overviewDelay("Earthquake") + latestDelay + 600 : 0;
+    const te = elements.overviewTsunamiOn.checked ? overviewDelay("Tsunami") + tsunamiDelay + 86400 : 0;
+    const ve = elements.overviewVolcanoOn.checked && window.disasterVolcanoScenario ? overviewDelay("Volcano") + window.disasterVolcanoScenario.durationMin * 60 : 0;
+    const ye = elements.overviewTyphoonOn.checked && window.disasterTyphoonScenario ? overviewDelay("Typhoon") + window.disasterTyphoonScenario.durationHours * 3600 : 0;
+    automaticEnd = Math.min(7776000, Math.max(600, qe, te, ve, ye));
+  } else {
+    const volcanoDuration = state.mode === "volcano" ? readUnitValue(elements.volcanoDuration, elements.volcanoDurationUnit, {min:60,hour:3600,day:86400}) : 0;
+    const typhoonDuration = state.mode === "typhoon" && window.disasterTyphoonScenario ? window.disasterTyphoonScenario.durationHours * 3600 : 0;
+    automaticEnd = Math.min(7776000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration, typhoonDuration));
   }
-  const volcanoDuration = state.mode === "volcano" ? readUnitValue(elements.volcanoDuration, elements.volcanoDurationUnit, {min:60,hour:3600,day:86400}) : 0;
-  const typhoonDuration = state.mode === "typhoon" && window.disasterTyphoonScenario ? window.disasterTyphoonScenario.durationHours * 3600 : 0;
-  return Math.min(7776000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration, typhoonDuration));
+  if (elements.timelineLimitEnabled?.checked) {
+    const customEnd = readUnitValue(elements.timelineLimitValue, elements.timelineLimitUnit, {min:60,hour:3600,day:86400}, 600);
+    return clamp(customEnd, 6, 7776000);
+  }
+  return automaticEnd;
 }
 
 function formatDisplayTime(seconds) {
@@ -512,6 +521,9 @@ function bindEvents() {
     elements.modeTyphoon.setAttribute("aria-pressed", String(mode === "typhoon"));
     elements.modeLive.setAttribute("aria-pressed", String(mode === "live"));
     elements.overviewControls.hidden = mode !== "overview";
+    elements.displayPanel.hidden = mode === "live";
+    elements.quakeDisplayOptions.hidden = !["earthquake","overview"].includes(mode);
+    elements.alertThresholdField.hidden = !["earthquake","overview"].includes(mode);
     elements.earthquakeControls.hidden = mode !== "earthquake";
     elements.tsunamiControls.hidden = mode !== "tsunami";
     elements.volcanoControls.hidden = mode !== "volcano";
@@ -669,6 +681,17 @@ function bindEvents() {
     state.speed = SPEED_OPTIONS.includes(selectedSpeed) ? selectedSpeed : 1;
     if (state.playing) elements.simulationState.textContent = "RUNNING · " + speedText(state.speed);
   });
+  const syncLimitControls = () => {
+    const manual = !!elements.timelineLimitEnabled?.checked;
+    elements.timelineLimitValue.disabled = !manual;
+    elements.timelineLimitUnit.disabled = !manual;
+    syncTimelineRange();
+    renderSimulation();
+  };
+  elements.timelineLimitEnabled?.addEventListener("change", syncLimitControls);
+  [elements.timelineLimitValue, elements.timelineLimitUnit].forEach(el => el?.addEventListener("change", () => {
+    if (elements.timelineLimitEnabled.checked) syncLimitControls();
+  }));
   elements.timeline.addEventListener("input", () => {
     setPlaying(false);
     setSimulationTime(Number(elements.timeline.value));
