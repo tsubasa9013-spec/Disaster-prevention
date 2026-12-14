@@ -176,3 +176,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .map-workspace { padding-top: 0; }
   .map-frame { height: 55vh; min-height: 360px; }
 }
+
+.add-source:disabled, .small-primary:disabled { opacity: .4; cursor: not-allowed; }
+.alert-card.active-warning { border-color: #9b7440; background: #352c1d; box-shadow: inset 3px 0 #d7a247; }
+.alert-card.active-warning .alert-kicker, .alert-card.active-warning strong { color: #f1d18e; }
+.alert-card.active-warning small { color: #cbb47e; }
+.map-error { display: grid; place-items: center; height: 100%; padding: 30px; color: #243647; text-align: center; font-size: 14px; background: #dfe8ec; }
+.source-item:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
