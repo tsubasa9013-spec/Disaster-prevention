@@ -4,12 +4,16 @@ const { createEarthquakeMap } = window.EarthquakeMap;
 
 const MAX_SOURCES = 8;
 const SPEED_OPTIONS = [0.25, 0.5, 1, 2, 3, 5, 10, 20, 50, 100, 1000, 10000, 60, 3600, 86400];
-const speedText = speed => ({60:"1分/秒",3600:"1時間/秒",86400:"1日/秒"})[speed] || speed+"倍速";
+const speedText = speed => ({60:"1分/秒",3600:"1時間/秒",86400:"1日/秒",100:"100倍（1秒で100秒）",1000:"1,000倍（1秒で1,000秒）",10000:"10,000倍（1秒で10,000秒）"})[speed] || speed+"倍";
 
 const elements = {
   sourceList: document.getElementById("source-list"),
-  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"), modeVolcano: document.getElementById("mode-volcano"), modeLive: document.getElementById("mode-live"),
-  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"), volcanoControls: document.getElementById("volcano-controls"), liveControls: document.getElementById("live-controls"),
+  modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"), modeVolcano: document.getElementById("mode-volcano"), modeTyphoon: document.getElementById("mode-typhoon"), modeLive: document.getElementById("mode-live"),
+  earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"), volcanoControls: document.getElementById("volcano-controls"), typhoonControls: document.getElementById("typhoon-controls"), liveControls: document.getElementById("live-controls"),
+  volcanoDurationUnit: document.getElementById("volcano-duration-unit"), typhoonDuration: document.getElementById("typhoon-duration"), typhoonDurationUnit: document.getElementById("typhoon-duration-unit"),
+  sourceDepthUnit: document.getElementById("source-depth-unit"), sourceDelayUnit: document.getElementById("source-delay-unit"),
+  tsunamiHeightUnit: document.getElementById("tsunami-height-unit"), tsunamiDepthUnit: document.getElementById("tsunami-depth-unit"), tsunamiDelayUnit: document.getElementById("tsunami-delay-unit"),
+  timeUnit: document.getElementById("time-unit-select"), stepForward: document.getElementById("step-forward"),
   tsunamiSourceMode: document.getElementById("tsunami-source-mode"), tsunamiLat: document.getElementById("tsunami-lat"), tsunamiLon: document.getElementById("tsunami-lon"),
   tsunamiHeight: document.getElementById("tsunami-height"), tsunamiWaterDepth: document.getElementById("tsunami-water-depth"), tsunamiDelay: document.getElementById("tsunami-delay"), tsunamiPick: document.getElementById("tsunami-pick"), tsunamiHint: document.getElementById("tsunami-mode-hint"),
   mapHeading: document.getElementById("map-heading"), mapSubheading: document.getElementById("map-subheading"), legendTitle: document.getElementById("legend-title"), waveLegend: document.getElementById("wave-legend"), legendScale: document.getElementById("legend-scale"), legendNote: document.getElementById("legend-note"), volcanoDuration: document.getElementById("volcano-duration"), maxLabel: document.getElementById("telemetry-max-label"), maxCaption: document.getElementById("telemetry-max-caption"),
@@ -67,7 +71,7 @@ const state = {
   lastFrame: 0,
   lastRender: 0,
   currentMaxIntensity: -1,
-  placingSourceId: null, mode: "earthquake", tsunamiPicking: false, tsunamiSource: { lat: 37.75, lon: 142.0 }, tsunamiStats: null, lastTsunamiAlert: "forecast"
+  placingSourceId: null, mode: "earthquake", tsunamiPicking: false, typhoonPicking: false, tsunamiSource: { lat: 37.75, lon: 142.0 }, tsunamiStats: null, lastTsunamiAlert: "forecast"
 };
 
 let nextSourceNumber = 2;
@@ -108,24 +112,40 @@ function selectedSource() {
   return state.sources.find((source) => source.id === state.selectedId) || state.sources[0];
 }
 
-function timelineEndSeconds() {
-  const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
-  const tsunamiDelay = Number(elements.tsunamiDelay?.value) || 0;
-  const volcanoDuration = Number(elements.volcanoDuration?.value) || 0;
-  return Math.min(2592000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration * 60));
+function readUnitValue(input, unitSelect, factors, fallback = 0) {
+  const value = Number(input?.value);
+  if (!Number.isFinite(value)) return fallback;
+  return value * (factors[unitSelect?.value] ?? 1);
 }
 
-function formatClock(seconds) {
+function timelineEndSeconds() {
+  const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
+  const tsunamiDelay = readUnitValue(elements.tsunamiDelay, elements.tsunamiDelayUnit, {sec:1,min:60,hour:3600});
+  const volcanoDuration = state.mode === "volcano"
+    ? readUnitValue(elements.volcanoDuration, elements.volcanoDurationUnit, {min:60,hour:3600,day:86400})
+    : 0;
+  const typhoonDuration = state.mode === "typhoon" && window.disasterTyphoonScenario
+    ? window.disasterTyphoonScenario.durationHours * 3600
+    : 0;
+  return Math.min(7776000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration, typhoonDuration));
+}
+
+function formatDisplayTime(seconds) {
   const safe = Math.max(0, Number(seconds) || 0);
-  const minutes = Math.floor(safe / 60);
-  const remainder = Math.floor(safe % 60);
-  return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+  const selected = elements.timeUnit?.value || "auto";
+  if (selected === "sec") return safe.toFixed(1) + "秒";
+  if (selected === "min") return (safe / 60).toFixed(2) + "分";
+  if (selected === "hour") return (safe / 3600).toFixed(2) + "時間";
+  if (selected === "day") return (safe / 86400).toFixed(2) + "日";
+  if (safe >= 86400) return Math.floor(safe / 86400) + "日 " + Math.floor((safe % 86400) / 3600) + "時間";
+  if (safe >= 3600) return Math.floor(safe / 3600) + "時間 " + Math.floor((safe % 3600) / 60) + "分";
+  return formatSimulationTime(safe);
 }
 
 function syncTimelineRange() {
   const end = timelineEndSeconds();
   elements.timeline.max = String(end);
-  elements.timelineEnd.textContent = formatClock(end);
+  elements.timelineEnd.textContent = formatDisplayTime(end);
   if (state.simulationTime > end) state.simulationTime = end;
   elements.timeline.value = String(state.simulationTime);
 }
@@ -135,8 +155,9 @@ function syncSourceForm() {
   if (!source) return;
   elements.position.textContent = "北緯 " + source.lat.toFixed(3) + "° / 東経 " + source.lon.toFixed(3) + "°";
   elements.mag.value = source.mag.toFixed(1);
-  elements.depth.value = String(source.depth);
-  elements.delay.value = String(source.delay);
+  elements.depth.value = String(elements.sourceDepthUnit?.value === "m" ? source.depth * 1000 : source.depth);
+  const delayFactor = {sec:1,min:60,hour:3600}[elements.sourceDelayUnit?.value || "sec"];
+  elements.delay.value = String(source.delay / delayFactor);
 }
 
 function renderSourceList() {
@@ -211,8 +232,8 @@ function updateAlert() {
 }
 
 function updateTelemetry() {
-  elements.time.textContent = formatSimulationTime(state.simulationTime);
-  elements.timelineCurrent.textContent = formatSimulationTime(state.simulationTime);
+  elements.time.textContent = formatDisplayTime(state.simulationTime);
+  elements.timelineCurrent.textContent = formatDisplayTime(state.simulationTime);
   elements.timeline.value = String(state.simulationTime);
   elements.maxIntensity.textContent = state.currentMaxIntensity >= 0.5
     ? state.currentMaxIntensity.toFixed(1) + " / " + intensityLabel(state.currentMaxIntensity)
@@ -234,10 +255,24 @@ function renderSimulation() {
     if (window.disasterVolcanoScenario) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
     elements.maxLabel.textContent = "VOLCANO PROGRESS";
     elements.maxCaption.textContent = "噴火シナリオの経過時間";
-    elements.maxIntensity.textContent = window.disasterVolcanoScenario ? Math.floor(state.simulationTime)+" s" : "—";
+    elements.maxIntensity.textContent = window.disasterVolcanoScenario ? formatDisplayTime(state.simulationTime) : "—";
     elements.waveCount.textContent = window.disasterVolcanoScenario ? Math.round(Math.min(100,state.simulationTime/(window.disasterVolcanoScenario.durationMin*60)*100))+"%" : "—";
     elements.waveCount.parentElement.querySelector("span").textContent = "ERUPTION";
     elements.waveCount.parentElement.querySelector("small").textContent = "設定時間に対する進行率";
+    return;
+  }
+  if (state.mode === "typhoon") {
+    const scenario=window.disasterTyphoonScenario;
+    if(scenario)earthquakeMap.updateTyphoon(scenario,state.simulationTime);
+    elements.maxLabel.textContent="MAX WIND SPEED";
+    elements.maxCaption.textContent="設定した最大風速（一定値）";
+    elements.maxIntensity.textContent=scenario?scenario.windSpeedMs.toFixed(1)+" m/s":"—";
+    elements.waveCount.parentElement.querySelector("span").textContent="TRACK PROGRESS";
+    elements.waveCount.parentElement.querySelector("small").textContent="設定時間に対する進行率";
+    elements.waveCount.textContent=scenario?Math.round(Math.min(100,state.simulationTime/(scenario.durationHours*3600)*100))+"%":"—";
+    elements.alertTitle.textContent=scenario?"台風シナリオ再生中":"台風シナリオ未設定";
+    elements.alertDetail.textContent=scenario?"中心気圧 "+scenario.pressureHpa+" hPa / 進行 "+scenario.direction+"°":"条件を設定して計算してください";
+    elements.alertCard.classList.remove("active-red","active-warning");
     return;
   }
   if (state.mode === "live") return;
@@ -245,9 +280,9 @@ function renderSimulation() {
     earthquakeMap.updateSources([], null, state.simulationTime, { showP: false, showS: false, showIntensity: false, regionalCount: 3 }, () => {});
     const independent = elements.tsunamiSourceMode.value === "independent";
     const source = independent ? { ...state.tsunamiSource } : (selectedSource() || initialSource());
-    const delay = (independent ? 0 : Number(source.delay || 0)) + (Number(elements.tsunamiDelay.value) || 0);
-    const height = independent ? Number(elements.tsunamiHeight.value) : Tsunami.linkedSourceHeight(source);
-    const waterDepth = Number(elements.tsunamiWaterDepth.value) || 4000;
+    const delay = (independent ? 0 : Number(source.delay || 0)) + readUnitValue(elements.tsunamiDelay, elements.tsunamiDelayUnit, {sec:1,min:60,hour:3600});
+    const height = independent ? readUnitValue(elements.tsunamiHeight, elements.tsunamiHeightUnit, {m:1,cm:.01}) : Tsunami.linkedSourceHeight(source);
+    const waterDepth = readUnitValue(elements.tsunamiWaterDepth, elements.tsunamiDepthUnit, {m:1,km:1000}, 4000);
     const stats = earthquakeMap.updateTsunami(source, state.simulationTime - delay, waterDepth, height);
     state.tsunamiStats = stats;
     const level = Tsunami.alertLevel(stats.maxHeight);
@@ -304,18 +339,14 @@ function selectSource(id) {
 function updateSelectedSourceFromForm() {
   const source = selectedSource();
   if (!source) return;
-  const fields = [
-    ["mag", elements.mag, 1, 9.9, 1],
-    ["depth", elements.depth, 0, 700, 0],
-    ["delay", elements.delay, 0, 7200, 0]
-  ];
-  for (const [key, input, min, max, precision] of fields) {
-    const raw = input.value.trim();
-    if (raw === "") continue;
-    const value = Number(raw);
-    if (!Number.isFinite(value)) continue;
-    const bounded = clamp(value, min, max);
-    source[key] = precision === 0 ? Math.round(bounded) : Number(bounded.toFixed(precision));
+  const magnitude = Number(elements.mag.value);
+  if (Number.isFinite(magnitude)) source.mag = Number(clamp(magnitude, 1, 9.9).toFixed(1));
+  const depthValue = Number(elements.depth.value);
+  if (Number.isFinite(depthValue)) source.depth = clamp(elements.sourceDepthUnit?.value === "m" ? depthValue / 1000 : depthValue, 0, 700);
+  const delayValue = Number(elements.delay.value);
+  if (Number.isFinite(delayValue)) {
+    const factor = {sec:1,min:60,hour:3600}[elements.sourceDelayUnit?.value || "sec"];
+    source.delay = clamp(delayValue * factor, 0, 2592000);
   }
   renderSourceList();
   syncTimelineRange();
@@ -374,6 +405,14 @@ function setSimulationTime(seconds) {
 }
 
 async function handleMapClick(latlng) {
+  if (state.mode === "typhoon" && state.typhoonPicking) {
+    const lat=clamp(Number(latlng.lat),0,45), lon=clamp(Number(latlng.lng),100,180);
+    document.getElementById("typhoon-lat").value=lat.toFixed(3);
+    document.getElementById("typhoon-lon").value=lon.toFixed(3);
+    state.typhoonPicking=false;earthquakeMap.setPlacementMode(false);
+    window.disasterTyphoonApply?.();
+    return;
+  }
   if (state.mode === "tsunami" && state.tsunamiPicking) {
     const land = await earthquakeMap.isLandAt(latlng);
     if (!state.tsunamiPicking || state.mode !== "tsunami") return;
@@ -415,31 +454,36 @@ function bindEvents() {
     elements.modeEarthquake.classList.toggle("active", mode === "earthquake");
     elements.modeTsunami.classList.toggle("active", mode === "tsunami");
     elements.modeVolcano.classList.toggle("active", mode === "volcano");
+    elements.modeTyphoon.classList.toggle("active", mode === "typhoon");
     elements.modeLive.classList.toggle("active", mode === "live");
     elements.modeEarthquake.setAttribute("aria-pressed", String(mode === "earthquake"));
     elements.modeTsunami.setAttribute("aria-pressed", String(mode === "tsunami"));
     elements.modeVolcano.setAttribute("aria-pressed", String(mode === "volcano"));
+    elements.modeTyphoon.setAttribute("aria-pressed", String(mode === "typhoon"));
     elements.modeLive.setAttribute("aria-pressed", String(mode === "live"));
     elements.earthquakeControls.hidden = mode !== "earthquake";
     elements.tsunamiControls.hidden = mode !== "tsunami";
     elements.volcanoControls.hidden = mode !== "volcano";
+    elements.typhoonControls.hidden = mode !== "typhoon";
     elements.liveControls.hidden = mode !== "live";
-    elements.mapHeading.textContent = ({earthquake:"日本列島 / 地震動シミュレーション",tsunami:"日本列島 / 津波伝播シミュレーション",volcano:"日本列島 / 火山噴火シミュレーション",live:"日本列島 / 気象庁リアルタイム情報"})[mode];
-    elements.mapSubheading.textContent = ({earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
-    elements.legendTitle.textContent = mode === "tsunami" ? "津波の予想区分（簡易推定）" : mode === "volcano" ? "火山噴火の表示色" : mode === "live" ? "気象庁発表の種類" : "各地の推定震度（丸印）";
+    elements.mapHeading.textContent = ({earthquake:"日本列島 / 地震動シミュレーション",tsunami:"日本列島 / 津波伝播シミュレーション",volcano:"日本列島 / 火山噴火シミュレーション",typhoon:"日本列島 / 台風進路シミュレーション",live:"日本列島 / 気象庁リアルタイム情報"})[mode];
+    elements.mapSubheading.textContent = ({earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",typhoon:"JAPAN REGION · TYPHOON SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
+    elements.legendTitle.textContent = mode === "tsunami" ? "津波の予想区分（簡易推定）" : mode === "volcano" ? "火山噴火の表示色" : mode === "typhoon" ? "台風の風域（概念表示）" : mode === "live" ? "気象庁発表の種類" : "各地の推定震度（丸印）";
     elements.waveLegend.hidden = mode !== "earthquake";
     const legends = {
       earthquake: ['<span class="legend-chip intensity-0">0</span><span class="legend-chip intensity-1">1</span><span class="legend-chip intensity-2">2</span><span class="legend-chip intensity-3">3</span><span class="legend-chip intensity-4">4</span><span class="legend-chip intensity-5l">5弱</span><span class="legend-chip intensity-5u">5強</span><span class="legend-chip intensity-6l">6弱</span><span class="legend-chip intensity-6u">6強</span><span class="legend-chip intensity-7">7</span>', '地震シミュレーションの推定震度'],
       tsunami: ['<span class="legend-chip" style="background:#bfe9f5">予報</span><span class="legend-chip" style="background:#f2dc70">注意</span><span class="legend-chip" style="background:#f39a43">警報</span><span class="legend-chip" style="background:#d83d50;color:white">大津波</span>', '沿岸地点の推定波高に応じた区分'],
       volcano: ['<span class="legend-chip" style="background:#85898c">降灰</span><span class="legend-chip" style="background:#9a7b68">噴煙</span><span class="legend-chip" style="background:#f04424;color:white">溶岩</span><span class="legend-chip" style="background:#d94a45;color:white">危険域</span>', '時間制御に合わせて表示範囲が伸びます'],
-      live: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#c56b32;color:white">火山</span><span class="legend-chip" style="background:#64748b;color:white">その他</span>', 'リアルタイム情報の分類']
+      typhoon: ['<span class="legend-chip" style="background:#d94b40;color:white">暴風域</span><span class="legend-chip" style="background:#e8c34f;color:#26313a">強風域</span><span class="legend-chip" style="background:#3183b8;color:white">進路</span>', '設定値による円形の概念表示'],
+      live: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#c56b32;color:white">火山</span><span class="legend-chip" style="background:#df8d2b;color:white">台風</span><span class="legend-chip" style="background:#64748b;color:white">その他</span>', 'リアルタイム情報の分類']
     };
     const legend = legends[mode];
     elements.legendScale.innerHTML = legend[0];
     elements.legendNote.textContent = legend[1];
     if (mode !== "volcano") earthquakeMap.clearVolcano();
+    if (mode !== "typhoon") earthquakeMap.clearTyphoon();
     if (mode !== "live") earthquakeMap.clearLiveEvents();
-    if (mode === "volcano" || mode === "live") {
+    if (mode === "volcano" || mode === "typhoon" || mode === "live") {
       earthquakeMap.updateSources([], null, 0, {showP:false,showS:false,showIntensity:false,regionalCount:1}, () => {});
       earthquakeMap.clearTsunami();
     }
@@ -447,7 +491,8 @@ function bindEvents() {
   }
   elements.modeEarthquake.addEventListener("click", () => setMode("earthquake"));
   elements.modeTsunami.addEventListener("click", () => setMode("tsunami"));
-  elements.modeVolcano.addEventListener("click", () => setMode("volcano"));
+  elements.modeVolcano.addEventListener("click", () => { setMode("volcano"); window.disasterVolcanoApply?.(); });
+  elements.modeTyphoon.addEventListener("click", () => { setMode("typhoon"); window.disasterTyphoonApply?.(); });
   elements.modeLive.addEventListener("click", () => setMode("live"));
   window.disasterAppSetMode = setMode;
   elements.tsunamiSourceMode.addEventListener("change", () => {
@@ -458,6 +503,21 @@ function bindEvents() {
   [elements.tsunamiHeight, elements.tsunamiWaterDepth, elements.tsunamiDelay].forEach((el) => {
     el.addEventListener("change", renderSimulation);
   });
+  const bindUnitSwitch=(input,selector,factors,onChange=renderSimulation)=>{
+    if(!input||!selector)return;
+    let previousFactor=factors[selector.value]||1;
+    selector.addEventListener("change",()=>{
+      const nextFactor=factors[selector.value]||1,current=Number(input.value);
+      if(Number.isFinite(current))input.value=String(Number((current*previousFactor/nextFactor).toPrecision(7)));
+      previousFactor=nextFactor;onChange();
+    });
+  };
+  window.disasterBindUnit=bindUnitSwitch;
+  bindUnitSwitch(elements.depth,elements.sourceDepthUnit,{km:1,m:.001},()=>syncSourceForm());
+  bindUnitSwitch(elements.delay,elements.sourceDelayUnit,{sec:1,min:60,hour:3600},updateSelectedSourceFromForm);
+  bindUnitSwitch(elements.tsunamiHeight,elements.tsunamiHeightUnit,{m:1,cm:.01});
+  bindUnitSwitch(elements.tsunamiWaterDepth,elements.tsunamiDepthUnit,{m:1,km:1000});
+  bindUnitSwitch(elements.tsunamiDelay,elements.tsunamiDelayUnit,{sec:1,min:60,hour:3600});
   async function validateManualTsunamiCoordinates() {
     const proposed = {
       lat: clamp(Number(elements.tsunamiLat.value) || 37.75, 20, 50),
@@ -481,6 +541,10 @@ function bindEvents() {
     renderSimulation();
   }
   [elements.tsunamiLat, elements.tsunamiLon].forEach(el => el.addEventListener("change", validateManualTsunamiCoordinates));
+  document.getElementById("typhoon-pick").addEventListener("click",()=>{
+    state.typhoonPicking=true;earthquakeMap.setPlacementMode(true);
+    document.getElementById("typhoon-summary").textContent="地図上の位置をクリックして台風中心を設定してください。";
+  });
   elements.tsunamiPick.addEventListener("click", () => {
     state.tsunamiPicking = true;
     earthquakeMap.setPlacementMode(true);
@@ -534,10 +598,18 @@ function bindEvents() {
     alertSoundPlayed = false;
     setSimulationTime(0);
   });
-  elements.stepForward.addEventListener("click", () => {
+  elements.stepForward.addEventListener("click",()=>{
     setPlaying(false);
-    setSimulationTime(state.simulationTime + 1);
+    const unit=elements.timeUnit?.value||"auto";
+    const amount=({auto:1,sec:1,min:60,hour:3600,day:86400})[unit]||1;
+    setSimulationTime(state.simulationTime+amount);
   });
+  const syncStepLabel=()=>{
+    const unit=elements.timeUnit?.value||"auto";
+    elements.stepForward.textContent="＋1"+({auto:"秒",sec:"秒",min:"分",hour:"時間",day:"日"})[unit];
+  };
+  elements.timeUnit?.addEventListener("change",()=>{syncStepLabel();renderSimulation();});
+  syncStepLabel();
   elements.speed.addEventListener("change", () => {
     const selectedSpeed = Number(elements.speed.value);
     state.speed = SPEED_OPTIONS.includes(selectedSpeed) ? selectedSpeed : 1;
@@ -561,7 +633,7 @@ function animationLoop(timestamp) {
     }
     state.lastFrame = timestamp;
 
-    if (timestamp - state.lastRender >= 160) {
+    if (timestamp - state.lastRender >= 80) {
       state.lastRender = timestamp;
       renderSimulation();
     }
