@@ -8,8 +8,14 @@ const speedText = speed => ({60:"1分/秒",3600:"1時間/秒",86400:"1日/秒",1
 
 const elements = {
   sourceList: document.getElementById("source-list"),
+  modeOverview: document.getElementById("mode-overview"),
   modeEarthquake: document.getElementById("mode-earthquake"), modeTsunami: document.getElementById("mode-tsunami"), modeVolcano: document.getElementById("mode-volcano"), modeTyphoon: document.getElementById("mode-typhoon"), modeLive: document.getElementById("mode-live"),
+  overviewControls: document.getElementById("overview-controls"),
   earthquakeControls: document.getElementById("earthquake-controls"), tsunamiControls: document.getElementById("tsunami-controls"), volcanoControls: document.getElementById("volcano-controls"), typhoonControls: document.getElementById("typhoon-controls"), liveControls: document.getElementById("live-controls"),
+  overviewSummary: document.getElementById("overview-summary"),
+  overviewEarthquakeOn: document.getElementById("overview-earthquake-on"), overviewTsunamiOn: document.getElementById("overview-tsunami-on"), overviewVolcanoOn: document.getElementById("overview-volcano-on"), overviewTyphoonOn: document.getElementById("overview-typhoon-on"),
+  overviewEarthquakeDelay: document.getElementById("overview-earthquake-delay"), overviewTsunamiDelay: document.getElementById("overview-tsunami-delay"), overviewVolcanoDelay: document.getElementById("overview-volcano-delay"), overviewTyphoonDelay: document.getElementById("overview-typhoon-delay"),
+  overviewEarthquakeUnit: document.getElementById("overview-earthquake-unit"), overviewTsunamiUnit: document.getElementById("overview-tsunami-unit"), overviewVolcanoUnit: document.getElementById("overview-volcano-unit"), overviewTyphoonUnit: document.getElementById("overview-typhoon-unit"),
   volcanoDurationUnit: document.getElementById("volcano-duration-unit"), typhoonDuration: document.getElementById("typhoon-duration"), typhoonDurationUnit: document.getElementById("typhoon-duration-unit"),
   sourceDepthUnit: document.getElementById("source-depth-unit"), sourceDelayUnit: document.getElementById("source-delay-unit"),
   tsunamiHeightUnit: document.getElementById("tsunami-height-unit"), tsunamiDepthUnit: document.getElementById("tsunami-depth-unit"), tsunamiDelayUnit: document.getElementById("tsunami-delay-unit"),
@@ -118,15 +124,21 @@ function readUnitValue(input, unitSelect, factors, fallback = 0) {
   return value * (factors[unitSelect?.value] ?? 1);
 }
 
+function overviewDelay(kind) {
+  return readUnitValue(elements["overview"+kind+"Delay"],elements["overview"+kind+"Unit"],{sec:1,min:60,hour:3600,day:86400});
+}
 function timelineEndSeconds() {
   const latestDelay = state.sources.reduce((max, source) => Math.max(max, Number(source.delay) || 0), 0);
   const tsunamiDelay = readUnitValue(elements.tsunamiDelay, elements.tsunamiDelayUnit, {sec:1,min:60,hour:3600});
-  const volcanoDuration = state.mode === "volcano"
-    ? readUnitValue(elements.volcanoDuration, elements.volcanoDurationUnit, {min:60,hour:3600,day:86400})
-    : 0;
-  const typhoonDuration = state.mode === "typhoon" && window.disasterTyphoonScenario
-    ? window.disasterTyphoonScenario.durationHours * 3600
-    : 0;
+  if(state.mode==="overview"){
+    const qe=elements.overviewEarthquakeOn.checked?overviewDelay("Earthquake")+latestDelay+600:0;
+    const te=elements.overviewTsunamiOn.checked?overviewDelay("Tsunami")+tsunamiDelay+86400:0;
+    const ve=elements.overviewVolcanoOn.checked&&window.disasterVolcanoScenario?overviewDelay("Volcano")+window.disasterVolcanoScenario.durationMin*60:0;
+    const ye=elements.overviewTyphoonOn.checked&&window.disasterTyphoonScenario?overviewDelay("Typhoon")+window.disasterTyphoonScenario.durationHours*3600:0;
+    return Math.min(7776000,Math.max(600,qe,te,ve,ye));
+  }
+  const volcanoDuration = state.mode === "volcano" ? readUnitValue(elements.volcanoDuration, elements.volcanoDurationUnit, {min:60,hour:3600,day:86400}) : 0;
+  const typhoonDuration = state.mode === "typhoon" && window.disasterTyphoonScenario ? window.disasterTyphoonScenario.durationHours * 3600 : 0;
   return Math.min(7776000, Math.max(600, latestDelay + tsunamiDelay + 600, volcanoDuration, typhoonDuration));
 }
 
@@ -251,6 +263,40 @@ function updateTelemetry() {
 
 function renderSimulation() {
   syncTimelineRange();
+  if(state.mode==="overview"){
+    const t=state.simulationTime,active=[];
+    const quake=elements.overviewEarthquakeOn.checked,tsunami=elements.overviewTsunamiOn.checked,volcano=elements.overviewVolcanoOn.checked,typhoon=elements.overviewTyphoonOn.checked;
+    if(quake){
+      const shifted=state.sources.map(s=>({...s,delay:(Number(s.delay)||0)+overviewDelay("Earthquake")}));
+      earthquakeMap.updateSources(shifted,state.selectedId,t,{showP:elements.showP.checked,showS:elements.showS.checked,showIntensity:elements.showIntensity.checked,regionalCount:Number(elements.regionalCount.value)},max=>{state.currentMaxIntensity=max;});
+      active.push("地震");
+    }else earthquakeMap.updateSources([],null,t,{showP:false,showS:false,showIntensity:false,regionalCount:1},()=>{});
+    if(tsunami){
+      const independent=elements.tsunamiSourceMode.value==="independent",source=independent?{...state.tsunamiSource}:(selectedSource()||initialSource());
+      const delay=overviewDelay("Tsunami")+(independent?0:Number(source.delay||0))+readUnitValue(elements.tsunamiDelay,elements.tsunamiDelayUnit,{sec:1,min:60,hour:3600});
+      const height=independent?readUnitValue(elements.tsunamiHeight,elements.tsunamiHeightUnit,{m:1,cm:.01}):Tsunami.linkedSourceHeight(source);
+      const depth=readUnitValue(elements.tsunamiWaterDepth,elements.tsunamiDepthUnit,{m:1,km:1000},4000);
+      earthquakeMap.updateTsunami(source,t-delay,depth,height);active.push("津波");
+    }else earthquakeMap.clearTsunami();
+    if(volcano&&window.disasterVolcanoScenario){
+      const elapsed=t-overviewDelay("Volcano"),end=window.disasterVolcanoScenario.durationMin*60;
+      if(elapsed>=0&&elapsed<=end){earthquakeMap.updateVolcano(window.disasterVolcanoScenario,elapsed);active.push("火山噴火");}else earthquakeMap.clearVolcano();
+    }else earthquakeMap.clearVolcano();
+    if(typhoon&&window.disasterTyphoonScenario){
+      const elapsed=t-overviewDelay("Typhoon"),end=window.disasterTyphoonScenario.durationHours*3600;
+      if(elapsed>=0&&elapsed<end){earthquakeMap.updateTyphoon(window.disasterTyphoonScenario,elapsed);active.push("台風");}else earthquakeMap.clearTyphoon();
+    }else earthquakeMap.clearTyphoon();
+    elements.maxLabel.textContent="ACTIVE HAZARDS";elements.maxCaption.textContent="現在表示中の災害";
+    elements.maxIntensity.textContent=active.join("・")||"—";
+    elements.waveCount.parentElement.querySelector("span").textContent="HAZARD COUNT";
+    elements.waveCount.parentElement.querySelector("small").textContent="現在表示中の災害数";
+    elements.waveCount.textContent=active.length+"/4";
+    elements.alertTitle.textContent=active.length?"総合シミュレーション再生中":"表示中の災害なし";
+    elements.alertDetail.textContent=active.join(" / ")||"各災害のON設定・シナリオを確認してください";
+    elements.alertCard.classList.remove("active-red","active-warning");
+    elements.overviewSummary.textContent="現在表示中："+(active.join("・")||"なし")+"。開始遅延は総合設定を反映しています。";
+    return;
+  }
   if (state.mode === "volcano") {
     if (window.disasterVolcanoScenario) earthquakeMap.updateVolcano(window.disasterVolcanoScenario,state.simulationTime);
     elements.maxLabel.textContent = "VOLCANO PROGRESS";
@@ -451,6 +497,8 @@ async function handleMapClick(latlng) {
 function bindEvents() {
   function setMode(mode) {
     state.mode = mode;
+    elements.modeOverview.classList.toggle("active",mode==="overview");
+    elements.modeOverview.setAttribute("aria-pressed",String(mode==="overview"));
     elements.modeEarthquake.classList.toggle("active", mode === "earthquake");
     elements.modeTsunami.classList.toggle("active", mode === "tsunami");
     elements.modeVolcano.classList.toggle("active", mode === "volcano");
@@ -461,27 +509,29 @@ function bindEvents() {
     elements.modeVolcano.setAttribute("aria-pressed", String(mode === "volcano"));
     elements.modeTyphoon.setAttribute("aria-pressed", String(mode === "typhoon"));
     elements.modeLive.setAttribute("aria-pressed", String(mode === "live"));
+    elements.overviewControls.hidden = mode !== "overview";
     elements.earthquakeControls.hidden = mode !== "earthquake";
     elements.tsunamiControls.hidden = mode !== "tsunami";
     elements.volcanoControls.hidden = mode !== "volcano";
     elements.typhoonControls.hidden = mode !== "typhoon";
     elements.liveControls.hidden = mode !== "live";
-    elements.mapHeading.textContent = ({earthquake:"日本列島 / 地震動シミュレーション",tsunami:"日本列島 / 津波伝播シミュレーション",volcano:"日本列島 / 火山噴火シミュレーション",typhoon:"日本列島 / 台風進路シミュレーション",live:"日本列島 / 気象庁リアルタイム情報"})[mode];
-    elements.mapSubheading.textContent = ({earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",typhoon:"JAPAN REGION · TYPHOON SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
-    elements.legendTitle.textContent = mode === "tsunami" ? "津波の予想区分（簡易推定）" : mode === "volcano" ? "火山噴火の表示色" : mode === "typhoon" ? "台風の風域（概念表示）" : mode === "live" ? "気象庁発表の種類" : "各地の推定震度（丸印）";
+    elements.mapHeading.textContent = ({overview:"日本列島 / 総合自然災害シミュレーション",earthquake:"日本列島 / 地震動シミュレーション",tsunami:"日本列島 / 津波伝播シミュレーション",volcano:"日本列島 / 火山噴火シミュレーション",typhoon:"日本列島 / 台風進路シミュレーション",live:"日本列島 / 気象庁リアルタイム情報"})[mode];
+    elements.mapSubheading.textContent = ({overview:"JAPAN REGION · ALL HAZARDS OVERVIEW",earthquake:"JAPAN REGION · EARTHQUAKE SIMULATION",tsunami:"JAPAN REGION · TSUNAMI SCENARIO",volcano:"JAPAN REGION · VOLCANO SCENARIO",typhoon:"JAPAN REGION · TYPHOON SCENARIO",live:"JAPAN REGION · JMA LIVE FEED"})[mode];
+    elements.legendTitle.textContent = mode === "overview" ? "総合表示（災害別の色分け）" : mode === "tsunami" ? "津波の予想区分（簡易推定）" : mode === "volcano" ? "火山噴火の表示色" : mode === "typhoon" ? "台風の風域（概念表示）" : mode === "live" ? "気象庁発表の種類" : "各地の推定震度（丸印）";
     elements.waveLegend.hidden = mode !== "earthquake";
     const legends = {
       earthquake: ['<span class="legend-chip intensity-0">0</span><span class="legend-chip intensity-1">1</span><span class="legend-chip intensity-2">2</span><span class="legend-chip intensity-3">3</span><span class="legend-chip intensity-4">4</span><span class="legend-chip intensity-5l">5弱</span><span class="legend-chip intensity-5u">5強</span><span class="legend-chip intensity-6l">6弱</span><span class="legend-chip intensity-6u">6強</span><span class="legend-chip intensity-7">7</span>', '地震シミュレーションの推定震度'],
       tsunami: ['<span class="legend-chip" style="background:#bfe9f5">予報</span><span class="legend-chip" style="background:#f2dc70">注意</span><span class="legend-chip" style="background:#f39a43">警報</span><span class="legend-chip" style="background:#d83d50;color:white">大津波</span>', '沿岸地点の推定波高に応じた区分'],
       volcano: ['<span class="legend-chip" style="background:#85898c">降灰</span><span class="legend-chip" style="background:#9a7b68">噴煙</span><span class="legend-chip" style="background:#f04424;color:white">溶岩</span><span class="legend-chip" style="background:#d94a45;color:white">危険域</span>', '時間制御に合わせて表示範囲が伸びます'],
       typhoon: ['<span class="legend-chip" style="background:#d94b40;color:white">暴風域</span><span class="legend-chip" style="background:#e8c34f;color:#26313a">強風域</span><span class="legend-chip" style="background:#3183b8;color:white">進路</span>', '設定値による円形の概念表示'],
+      overview: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#85898c;color:white">降灰</span><span class="legend-chip" style="background:#f04424;color:white">溶岩</span><span class="legend-chip" style="background:#d94b40;color:white">台風</span>', '各災害のON/OFFと開始遅延を総合制御'],
       live: ['<span class="legend-chip" style="background:#2689bd;color:white">地震</span><span class="legend-chip" style="background:#d33c55;color:white">津波</span><span class="legend-chip" style="background:#c56b32;color:white">火山</span><span class="legend-chip" style="background:#df8d2b;color:white">台風</span><span class="legend-chip" style="background:#64748b;color:white">その他</span>', 'リアルタイム情報の分類']
     };
     const legend = legends[mode];
     elements.legendScale.innerHTML = legend[0];
     elements.legendNote.textContent = legend[1];
-    if (mode !== "volcano") earthquakeMap.clearVolcano();
-    if (mode !== "typhoon") earthquakeMap.clearTyphoon();
+    if (mode !== "volcano" && mode !== "overview") earthquakeMap.clearVolcano();
+    if (mode !== "typhoon" && mode !== "overview") earthquakeMap.clearTyphoon();
     if (mode !== "live") earthquakeMap.clearLiveEvents();
     if (mode === "volcano" || mode === "typhoon" || mode === "live") {
       earthquakeMap.updateSources([], null, 0, {showP:false,showS:false,showIntensity:false,regionalCount:1}, () => {});
@@ -489,12 +539,14 @@ function bindEvents() {
     }
     renderSimulation();
   }
+  elements.modeOverview.addEventListener("click",()=>setMode("overview"));
   elements.modeEarthquake.addEventListener("click", () => setMode("earthquake"));
   elements.modeTsunami.addEventListener("click", () => setMode("tsunami"));
   elements.modeVolcano.addEventListener("click", () => setMode("volcano"));
   elements.modeTyphoon.addEventListener("click", () => { setMode("typhoon"); window.disasterTyphoonApply?.(); });
   elements.modeLive.addEventListener("click", () => setMode("live"));
   window.disasterAppSetMode = setMode;
+  ["Earthquake","Tsunami","Volcano","Typhoon"].forEach(kind=>[elements["overview"+kind+"On"],elements["overview"+kind+"Delay"],elements["overview"+kind+"Unit"]].forEach(el=>el.addEventListener("change",()=>{if(state.mode==="overview"){syncTimelineRange();renderSimulation();}})));
   elements.tsunamiSourceMode.addEventListener("change", () => {
     const linked = elements.tsunamiSourceMode.value === "linked";
     elements.tsunamiHint.textContent = linked ? "地震モードで選択中の震源を波源位置として使用します。波高は規模・深さからの仮定値で、実際の津波予測ではありません。" : "単独津波として、波源位置・初期水位・水深・遅延を手動設定します。";
