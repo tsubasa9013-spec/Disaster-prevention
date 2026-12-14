@@ -11,6 +11,9 @@ const INTENSITY_COLORS = [
   "#ee8750", "#e85e4d", "#c94c83", "#9565bd", "#6045a7"
 ];
 
+
+
+export function createEarthquakeMap(onMapClick, onSelectSource) {
 const IntensityCanvasLayer = L.Layer.extend({
   initialize(options) {
     L.setOptions(this, options);
@@ -23,6 +26,8 @@ const IntensityCanvasLayer = L.Layer.extend({
     this._map = map;
     this._canvas = L.DomUtil.create("canvas", "intensity-canvas-overlay");
     this._canvas.style.position = "absolute";
+    this._canvas.style.left = "0";
+    this._canvas.style.top = "0";
     this._canvas.style.pointerEvents = "none";
     this._canvas.style.zIndex = "420";
     map.getPanes().overlayPane.appendChild(this._canvas);
@@ -98,8 +103,6 @@ const IntensityCanvasLayer = L.Layer.extend({
     if (this._onStats) this._onStats(maxIntensity);
   }
 });
-
-export function createEarthquakeMap(onMapClick, onSelectSource) {
   const map = L.map("map", {
     zoomControl: true,
     preferCanvas: true,
