@@ -318,3 +318,5 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .rainflood-panel .field select{padding:0 8px;font-family:'Noto Sans JP',sans-serif}
 .rainflood-panel .volcano-actions{display:flex;gap:7px;margin-top:12px}
 .rainflood-panel .volcano-actions button{flex:1}
+
+@media(max-width:920px){.rainflood-panel{grid-column:1/-1}}
