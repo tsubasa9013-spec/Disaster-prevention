@@ -313,7 +313,7 @@ function renderSimulation() {
     elements.maxIntensity.textContent=active.join("・")||"—";
     elements.waveCount.parentElement.querySelector("span").textContent="HAZARD COUNT";
     elements.waveCount.parentElement.querySelector("small").textContent="現在表示中の災害数";
-    elements.waveCount.textContent=active.length+"/5";
+    elements.waveCount.textContent=active.length+"/6";
     elements.alertTitle.textContent=active.length?"総合シミュレーション再生中":"表示中の災害なし";
     elements.alertDetail.textContent=active.join(" / ")||"各災害のON設定・シナリオを確認してください";
     elements.alertCard.classList.remove("active-red","active-warning");
