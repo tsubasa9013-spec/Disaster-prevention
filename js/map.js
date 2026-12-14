@@ -1,10 +1,5 @@
-import {
-  SOURCE_COLORS,
-  currentIntensityAt,
-  intensityIndex,
-  waveRadiusKm,
-  WAVE_SPEEDS
-} from "./earthquake.js";
+(() => {
+const { SOURCE_COLORS, currentIntensityAt, intensityIndex, waveRadiusKm, WAVE_SPEEDS } = window.EarthquakeModel;
 
 const INTENSITY_COLORS = [
   "#d9e5e9", "#92d8ee", "#6ecb9a", "#e2dc70", "#f3ae54",
@@ -13,7 +8,7 @@ const INTENSITY_COLORS = [
 
 
 
-export function createEarthquakeMap(onMapClick, onSelectSource) {
+function createEarthquakeMap(onMapClick, onSelectSource) {
 const IntensityCanvasLayer = L.Layer.extend({
   initialize(options) {
     L.setOptions(this, options);
@@ -214,3 +209,7 @@ const IntensityCanvasLayer = L.Layer.extend({
 
   return { map, updateSources, fitJapan };
 }
+
+
+window.EarthquakeMap = { createEarthquakeMap };
+})();
