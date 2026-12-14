@@ -120,6 +120,42 @@ const IntensityCanvasLayer = L.Layer.extend({
     keepBuffer: 2
   }).addTo(map);
 
+  // Natural Earth 1:50m land polygons, clipped to the Japan simulation region.
+  const landMaskPromise = fetch("./data/japan-region-land.geojson")
+    .then(response => {
+      if (!response.ok) throw new Error("land mask request failed");
+      return response.json();
+    })
+    .catch(error => {
+      console.error("津波波源用の陸地判定データを読み込めませんでした", error);
+      return null;
+    });
+  function pointInRing(lon, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const crosses = ((yi > lat) !== (yj > lat)) &&
+        (lon < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi);
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+  async function isLandAt(latlng) {
+    const land = await landMaskPromise;
+    if (!land) return null;
+    const lon = Number(latlng.lng), lat = Number(latlng.lat);
+    for (const feature of land.features) {
+      const rings = feature.geometry?.coordinates;
+      if (!rings?.length || !pointInRing(lon, lat, rings[0])) continue;
+      let inHole = false;
+      for (let i = 1; i < rings.length; i++) {
+        if (pointInRing(lon, lat, rings[i])) { inHole = true; break; }
+      }
+      if (!inHole) return true;
+    }
+    return false;
+  }
   map.on("click", (event) => onMapClick(event.latlng));
   const mapContainer = map.getContainer();
   function setPlacementMode(active) {
@@ -344,7 +380,7 @@ const IntensityCanvasLayer = L.Layer.extend({
     });
     return { maxHeight, nearest, radiusKm, speed, reachedCount, nextArrival };
   }
-  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode };
+  return { map, updateSources, updateTsunami, clearTsunami, fitJapan, setPlacementMode, isLandAt };
 }
 
 
