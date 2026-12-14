@@ -154,7 +154,20 @@ const IntensityCanvasLayer = L.Layer.extend({
     ["熊本県",32.8031,130.7079],["大分県",33.2382,131.6126],["宮崎県",31.9077,131.4202],
     ["鹿児島県",31.5966,130.5571],["沖縄県",26.2124,127.6809]
   ];
-  const pointOffsets = [[0,0],[0.18,0.18],[0.18,-0.18],[-0.18,0.18],[-0.18,-0.18]];
+  // Display points are spread around each prefecture reference center.
+  // Layout changes with the selected count so 2/3/4 points do not collapse around one corner.
+  const pointLayouts = {
+    1: [[0, 0]],
+    2: [[-0.34, 0], [0.34, 0]],
+    3: [[0.34, 0], [-0.22, -0.34], [-0.22, 0.34]],
+    4: [[0.30, -0.34], [0.30, 0.34], [-0.30, -0.34], [-0.30, 0.34]],
+    5: [[0.30, -0.34], [0.30, 0.34], [-0.30, -0.34], [-0.30, 0.34], [0, 0]]
+  };
+  const prefectureSpread = {
+    "北海道": 1.8, "青森県": 1.2, "岩手県": 1.35, "秋田県": 1.2, "山形県": 1.1,
+    "福島県": 1.25, "新潟県": 1.2, "長野県": 1.2, "東京都": 0.55, "神奈川県": 0.7,
+    "大阪府": 0.55, "香川県": 0.65, "沖縄県": 1.1
+  };
   const regionalMarkers = new Map();
 
   function updateSources(sources, selectedId, simulationTime, displayOptions, onStats) {
@@ -241,11 +254,13 @@ const IntensityCanvasLayer = L.Layer.extend({
       const pointCount = Math.max(1, Math.min(5, Number(displayOptions.regionalCount) || 3));
       const activeKeys = new Set();
       prefectures.forEach(([prefecture, baseLat, baseLon]) => {
-        pointOffsets.slice(0, pointCount).forEach(([latOffset, lonOffset], pointIndex) => {
+        const spread = prefectureSpread[prefecture] || 1;
+        const layout = pointLayouts[pointCount] || pointLayouts[3];
+        layout.forEach(([latOffset, lonOffset], pointIndex) => {
           const key = prefecture + "-" + pointIndex;
           activeKeys.add(key);
-          const lat = baseLat + latOffset;
-          const lon = baseLon + lonOffset;
+          const lat = baseLat + latOffset * spread;
+          const lon = baseLon + lonOffset * spread;
           const value = currentIntensityAt(sources, lat, lon, simulationTime);
           const index = intensityIndex(value);
           let marker = regionalMarkers.get(key);
