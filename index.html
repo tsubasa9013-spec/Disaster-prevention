@@ -21,13 +21,8 @@
   <header class="topbar">
     <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="brand-copy">
-      <div class="eyebrow">DISASTER PREVENTION LAB <span class="build-tag">EARTHQUAKE + TSUNAMI + VOLCANO / PHASE 03</span></div>
+      <div class="eyebrow">DISASTER PREVENTION LAB</div>
       <h1>総合自然災害シミュレーター</h1>
-    </div>
-    <div class="topbar-right">
-      <span class="status-dot"></span><span>LOCAL SIMULATION</span>
-      <span class="topbar-divider"></span>
-      <span class="desktop-label">DESKTOP BUILD</span>
     </div>
   </header>
 
@@ -43,8 +38,6 @@
           <button id="mode-tsunami" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">≋</span><span><strong>津波</strong><small>TSUNAMI</small></span><b>READY</b></button>
           <button id="mode-volcano" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">♨</span><span><strong>火山噴火</strong><small>VOLCANO</small></span><b>READY</b></button>
           <button id="mode-typhoon" class="mode-button" type="button" aria-pressed="false"><span class="mode-symbol">◉</span><span><strong>台風</strong><small>TYPHOON SCENARIO</small></span><b>READY</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol">☂</span><span><strong>豪雨・洪水</strong><small>FLOOD</small></span><b>PLANNED</b></button>
-          <button class="mode-button planned" type="button" disabled><span class="mode-symbol">⌁</span><span><strong>土砂災害</strong><small>LANDSLIDE</small></span><b>PLANNED</b></button>
         </div>
       </section>
 
@@ -135,6 +128,7 @@
       </section>
       <section class="panel display-panel">
         <div class="section-label"><span>03</span> 表示・警戒設定</div>
+        <div id="quake-display-options">
         <label class="toggle-row"><span><strong>P波の表示</strong><small>PRIMARY WAVE</small></span><input id="show-p" type="checkbox" checked><i></i></label>
         <label class="toggle-row"><span><strong>S波の表示</strong><small>SECONDARY WAVE</small></span><input id="show-s" type="checkbox" checked><i></i></label>
         <label class="toggle-row"><span><strong>震度分布の表示</strong><small>ESTIMATED INTENSITY</small></span><input id="show-intensity" type="checkbox" checked><i></i></label>
@@ -149,7 +143,8 @@
             <option value="5">5地点 / 都道府県</option>
           </select>
         </label>
-        <label class="field threshold-field"><span>警戒表示のしきい値</span>
+        </div>
+        <label class="field threshold-field" id="alert-threshold-field"><span>警戒表示のしきい値</span>
           <select id="alert-threshold">
             <option value="4.5" selected>震度5弱相当以上</option>
             <option value="5">震度5強相当以上</option>
@@ -218,6 +213,7 @@
             <button id="step-forward" class="transport-button" type="button" title="1秒進める">＋1s</button>
             <label class="speed-control"><span>再生速度</span><select id="speed-select"><option value="0.25">0.25倍</option><option value="0.5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="3">3倍</option><option value="5">5倍</option><option value="10">10倍</option><option value="20">20倍</option><option value="50">50倍</option><option value="100">100倍（1秒で100秒）</option><option value="1000">1,000倍（1秒で約16分40秒）</option><option value="10000">10,000倍（1秒で約2時間46分40秒）</option><option value="60">1分/秒</option><option value="3600">1時間/秒</option><option value="86400">1日/秒</option></select><b>倍率</b></label>
             <label class="speed-control time-unit-control"><span>時間表示</span><select id="time-unit-select"><option value="auto" selected>自動</option><option value="sec">秒</option><option value="min">分</option><option value="hour">時間</option><option value="day">日</option></select></label>
+            <label class="speed-control limit-control"><span>終了時間を指定</span><input id="timeline-limit-enabled" type="checkbox"><span class="limit-input"><input id="timeline-limit-value" type="number" min="0.1" max="90" step="any" value="10" disabled><select id="timeline-limit-unit" disabled><option value="min" selected>分</option><option value="hour">時間</option><option value="day">日</option></select></span></label>
           </div>
         </div>
         <div class="timeline-row"><span id="timeline-current">00:00.0</span><input id="timeline" type="range" min="0" max="600" step="0.1" value="0"><span id="timeline-end">10:00</span></div>
