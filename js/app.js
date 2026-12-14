@@ -568,6 +568,11 @@ async function handleMapClick(latlng) {
 
 function bindEvents() {
   function setMode(mode) {
+    if (state.mode === "landslide" && mode !== "landslide" && mode !== "overview") {
+      earthquakeMap.clearLandslide();
+      state.landslidePicking = false;
+      earthquakeMap.setPlacementMode(false);
+    }
     state.mode = mode;
     // A typhoon covers hundreds or thousands of kilometres over many hours.
     // Start this mode at one simulated hour per real second so movement is visible.
